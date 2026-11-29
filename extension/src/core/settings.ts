@@ -41,9 +41,6 @@ export function notSlopWith(saved: NotSlop | undefined, id: string, on: boolean)
   return Object.fromEntries(kept.sort(([, a], [, b]) => a - b).slice(-KEEP_NOT_SLOP));
 }
 
-export const setNotSlop = (id: string, on: boolean) =>
-  store.notSlop.update((saved) => notSlopWith(saved, id, on));
-
 export const loadNotSlop = async (): Promise<NotSlop> => (await store.notSlop.get()) ?? {};
 
 export const loadSettings = async () => withDefaults(await store.settings.get());

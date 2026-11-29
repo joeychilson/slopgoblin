@@ -35,11 +35,14 @@ describe("updateSettings", () => {
 
 describe("notSlopWith", () => {
   it("keeps the newest thousand let-throughs, and takes one back", () => {
-    let notSlop = {};
-    for (let i = 0; i <= 1000; i++) notSlop = notSlopWith(notSlop, `x:${i}`, true);
-    expect(Object.keys(notSlop)).toHaveLength(1000);
-    expect(notSlop).not.toHaveProperty("x:0");
-    expect(notSlop).toHaveProperty("x:1000");
-    expect(notSlopWith(notSlop, "x:1000", false)).not.toHaveProperty("x:1000");
+    // The oldest is in the middle, so only its time says it goes.
+    const full = Object.fromEntries(
+      Array.from({ length: 1000 }, (_, i) => [`x:${i}`, i === 500 ? 0 : i + 1]),
+    );
+    const added = notSlopWith(full, "x:new", true);
+    expect(Object.keys(added)).toHaveLength(1000);
+    expect(added).not.toHaveProperty("x:500");
+    expect(added).toHaveProperty("x:0");
+    expect(notSlopWith(added, "x:new", false)).not.toHaveProperty("x:new");
   });
 });

@@ -1,4 +1,5 @@
 import type { ClassifyResponse, RuntimeMessage, TabMessage } from "../core/messages.ts";
+import { notSlopWith } from "../core/settings.ts";
 import { store } from "../core/storage.ts";
 import { startBadge } from "./badge.ts";
 import { prune } from "./cache.ts";
@@ -39,6 +40,11 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _, sendResponse) 
       return false;
     case "checked":
       void recordChecked(message.posts);
+      return false;
+    case "not-slop":
+      // Saved here alone: `update` queues changes only within one page, so two pages saving at
+      // once could each drop the other's let-through.
+      void store.notSlop.update((saved) => notSlopWith(saved, message.id, message.notSlop));
       return false;
     case "tab-state":
       // For the side panel.

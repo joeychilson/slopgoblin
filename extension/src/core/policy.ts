@@ -119,7 +119,7 @@ function settled(
 ): Verdict | "shown" | undefined {
   if (
     !settings.enabled ||
-    post.id in notSlop ||
+    Object.hasOwn(notSlop, post.id) ||
     settings.trusted.includes(post.handle.toLowerCase())
   ) {
     return "shown";

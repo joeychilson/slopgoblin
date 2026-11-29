@@ -85,7 +85,8 @@ content script (x.com)            service worker                    Gemini
 - **A let-through is kept like a setting.** The posts the reader let through, newest 1,000, are
   in `chrome.storage.local`, beside the settings, and every tab, the side panel and the
   toolbar icon watch them. So letting a post through, from its bar or the panel, reaches every
-  tab that has it, and it isn't sent to Google again.
+  tab that has it, and it isn't sent to Google again. Only the service worker saves them, so
+  two pages saving at once can't drop one, and a tab shows its own let-through once it's saved.
 - **Answers are cached, verdicts aren't.** IndexedDB keeps the probabilities for 30 days.
   Whether a post is hidden is decided locally by `core/policy.ts` from those and your
   settings, so changing strictness or categories applies instantly with no new requests.

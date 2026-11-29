@@ -192,7 +192,7 @@
     animation: fade 260ms var(--glide);
   }
 
-  /* Segments: the strictness levels, and the hide mode. A slim track; the chosen one is filled,
+  /* Segments: the strictness levels. A slim track; the chosen one is filled,
    and the fill springs across to the next one picked. */
 
   .segments {

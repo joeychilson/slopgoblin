@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CheckedPost } from "../core/checked.ts";
 import type { RuntimeMessage, TabMessage, TabState } from "../core/messages.ts";
-import { loadSettings, setNotSlop, updateSettings, watchSettings } from "../core/settings.ts";
+import { loadSettings, updateSettings, watchSettings } from "../core/settings.ts";
 import { store, thisMonth, type NotSlop, type Stored } from "../core/storage.ts";
 import type { Host } from "./host.ts";
 
@@ -168,7 +168,8 @@ export function useChromeHost(tab: ActiveTab | null | undefined): Host {
   return useMemo(
     () => ({
       updateSettings: (patch) => void updateSettings(patch),
-      setNotSlop: (id, on) => void setNotSlop(id, on),
+      setNotSlop: (id, notSlop) =>
+        void chrome.runtime.sendMessage<RuntimeMessage>({ type: "not-slop", id, notSlop }),
       showInFeed: async (post) => {
         const found =
           tabId !== undefined && (await sendToTab<boolean>(tabId, { type: "reveal", id: post.id }));

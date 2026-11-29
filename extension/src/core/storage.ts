@@ -122,8 +122,8 @@ export const store = {
   /** The reader's Gemini API key. Local, not synced: it's only ever sent to Google. */
   apiKey: stored<string>("local", "apiKey"),
   /**
-   * Local, not synced: sync holds too little for them. `settings.ts` changes it, keeping only the
-   * newest.
+   * Local, not synced: sync holds too little for them. Only the service worker changes it, keeping
+   * the newest (`notSlopWith`).
    */
   notSlop: stored<NotSlop>("local", "notSlop"),
   /** In memory, like the checked list: it describes this browser session. */

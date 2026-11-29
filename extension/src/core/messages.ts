@@ -10,6 +10,8 @@ export type RuntimeMessage =
   | { type: "classify"; post: Post; cachedOnly: boolean; priority: Priority }
   | { type: "prioritize"; ids: string[] }
   | { type: "checked"; posts: CheckedPost[] }
+  /** Lets a post through, or takes that back, from its bar or the side panel. */
+  | { type: "not-slop"; id: string; notSlop: boolean }
   | { type: "tab-state"; state: TabState };
 
 export type ClassifyResponse =

@@ -1,10 +1,10 @@
 import type { ClassifyResponse, RuntimeMessage, TabMessage } from "../core/messages.ts";
-import { updateSettings } from "../core/settings.ts";
+import { notSlopWith } from "../core/settings.ts";
 import { store } from "../core/storage.ts";
 import { startBadge } from "./badge.ts";
 import { prune } from "./cache.ts";
-import { recordChecked, updateChecked } from "./checked.ts";
-import { classify, prioritize, restoreApiKey, setApiKey, setNotSlop } from "./classifier.ts";
+import { recordChecked } from "./checked.ts";
+import { classify, prioritize, restoreApiKey, setApiKey } from "./classifier.ts";
 
 void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 startBadge();
@@ -16,7 +16,7 @@ const keyLoaded = Promise.all([store.apiKey.get(), store.status.get()]).then(([k
 store.apiKey.watch((key) => {
   keyWatched = true;
   setApiKey(key);
-  if (key) void tellTabs({ type: "retry" }, undefined);
+  if (key) void tellTabs({ type: "retry" });
 });
 void prune();
 
@@ -25,7 +25,7 @@ const SITE_URLS = [
   ...new Set(chrome.runtime.getManifest().content_scripts?.flatMap((s) => s.matches ?? [])),
 ];
 
-chrome.runtime.onMessage.addListener((message: RuntimeMessage, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: RuntimeMessage, _, sendResponse) => {
   switch (message.type) {
     case "classify":
       keyLoaded
@@ -42,7 +42,9 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, sender, sendRespo
       void recordChecked(message.posts);
       return false;
     case "not-slop":
-      void letThrough(message.id, message.notSlop, sender.tab?.id);
+      // Saved here alone: `update` queues changes only within one page, so two pages saving at
+      // once could each drop the other's let-through.
+      void store.notSlop.update((saved) => notSlopWith(saved, message.id, message.notSlop));
       return false;
     case "tab-state":
       // For the side panel.
@@ -50,22 +52,9 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, sender, sendRespo
   }
 });
 
-chrome.commands.onCommand.addListener((command) => {
-  if (command === "toggle-peek") void updateSettings((s) => ({ peek: !s.peek }));
-});
-
-/**
- * A post let through, or put back, from its bar or the side panel. It's kept with the post's
- * cached answer and in the checked list, and passed on to every other tab with the site open.
- */
-async function letThrough(id: string, notSlop: boolean, fromTab: number | undefined) {
-  await Promise.all([setNotSlop(id, notSlop), updateChecked(id, { notSlop })]);
-  await tellTabs({ type: "not-slop", id, notSlop }, fromTab);
-}
-
-async function tellTabs(message: TabMessage, except: number | undefined) {
+async function tellTabs(message: TabMessage) {
   const tabs = await chrome.tabs.query({ url: SITE_URLS });
-  const ids = tabs.flatMap(({ id }) => (id === undefined || id === except ? [] : [id]));
+  const ids = tabs.flatMap(({ id }) => (id === undefined ? [] : [id]));
   // Tabs opened before the extension was installed have no content script to answer.
   await Promise.all(ids.map((id) => chrome.tabs.sendMessage(id, message).catch(() => {})));
 }

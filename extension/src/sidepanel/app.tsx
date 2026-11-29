@@ -3,23 +3,24 @@ import { hiddenAmong } from "../core/checked.ts";
 import type { Settings as SettingsData } from "../core/settings.ts";
 import { store, type ServiceStatus } from "../core/storage.ts";
 import { ICONS, Icon } from "./controls.tsx";
-import { Den } from "./Den.tsx";
-import { Home, HomeTop } from "./Home.tsx";
+import { Den } from "./den.tsx";
+import { Home, HomeTop } from "./home.tsx";
 import {
   type ActiveTab,
   useActiveTab,
   useApiKey,
   useChecked,
   useChromeHost,
+  useNotSlop,
   useSettings,
   useSiteTheme,
   useStatus,
 } from "./hooks.ts";
 import { HostContext } from "./host.ts";
-import { Lurker } from "./Lurker.tsx";
-import { Settings } from "./Settings.tsx";
-import { Setup } from "./Setup.tsx";
-import { Message } from "./Summary.tsx";
+import { Lurker } from "./lurker.tsx";
+import { Settings } from "./settings.tsx";
+import { Setup } from "./setup.tsx";
+import { Message } from "./summary.tsx";
 
 export function App() {
   const settings = useSettings();
@@ -40,8 +41,12 @@ function Main({ settings, apiKey }: { settings: SettingsData; apiKey: string }) 
   const status = useStatus();
   const tab = useActiveTab();
   const checked = useChecked();
+  const notSlop = useNotSlop();
   const host = useChromeHost(tab);
-  const hidden = useMemo(() => hiddenAmong(checked ?? [], settings), [checked, settings]);
+  const hidden = useMemo(
+    () => (checked && notSlop ? hiddenAmong(checked, settings, notSlop) : undefined),
+    [checked, notSlop, settings],
+  );
   const [view, setView] = useState<View>({ name: "home" });
 
   // Settings slides in from the right, and home comes back from the left. Switching
@@ -75,22 +80,22 @@ function Main({ settings, apiKey }: { settings: SettingsData; apiKey: string }) 
 
   return (
     <HostContext value={host}>
-      <Den
-        header={header}
-        goblin={<Lurker awake={settings.enabled} fed={checked && hidden.length} />}
-      >
+      <Den header={header} goblin={<Lurker awake={settings.enabled} fed={hidden?.length} />}>
         <div className="sheet-body" key={view.name} data-from={view.from}>
           {view.name === "settings" ? (
-            <Settings settings={settings} apiKey={apiKey} hidden={hidden} />
+            <Settings settings={settings} apiKey={apiKey} hidden={hidden ?? []} />
           ) : (
-            // Nothing until the list and active tab have loaded, so empty states don't flash.
+            // Nothing until the lists and the active tab have loaded, so empty states don't flash.
             checked &&
+            notSlop &&
+            hidden &&
             tab !== undefined && (
               <>
                 <Notice status={status} broken={tab?.state?.broken} enabled={settings.enabled} />
                 <Home
                   settings={settings}
                   checked={checked}
+                  notSlop={notSlop}
                   hidden={hidden}
                   pending={tab?.state?.pending ?? 0}
                   message={tabMessage(tab, checked.length)}

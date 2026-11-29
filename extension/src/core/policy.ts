@@ -1,6 +1,7 @@
 import type { Scores } from "./decisions.ts";
 import type { Label } from "./post.ts";
 import type { Settings } from "./settings.ts";
+import type { NotSlop } from "./storage.ts";
 import {
   CATEGORIES,
   CATEGORY,
@@ -44,11 +45,10 @@ export const letThroughNote = (action: LetThrough, name: string) =>
 
 /** What a post's verdict rests on: the model's answer, the site's labels, and who posted it. */
 export interface Judged {
+  id: string;
   scores: Scores;
   labels: Label[];
   handle: string;
-  /** The reader let it through. */
-  notSlop?: boolean;
   /** The reader follows its author. Undefined until the site has said. */
   followed?: boolean;
 }
@@ -57,8 +57,8 @@ export interface Judged {
  * Decides whether a post is hidden. Pure, so settings changes re-apply instantly
  * from cached scores without asking the model again.
  */
-export function judge(post: Judged, settings: Settings): Verdict | null {
-  const known = settled(post, settings);
+export function judge(post: Judged, settings: Settings, notSlop: NotSlop): Verdict | null {
+  const known = settled(post, settings, notSlop);
   if (known) return known === "shown" ? null : known;
 
   // A post that's several kinds has its chance split between them. Hide it when it's junk, one
@@ -97,9 +97,10 @@ export const REFUSED: Scores = { nsfw: 1 };
 export function needsScores(
   post: Omit<Judged, "scores"> & { isReply: boolean },
   settings: Settings,
+  notSlop: NotSlop,
 ) {
   return (
-    settled(post, settings) === undefined &&
+    settled(post, settings, notSlop) === undefined &&
     askedFor(post.isReply).some((c) => settings.categories[c.id])
   );
 }
@@ -111,8 +112,16 @@ export function needsScores(
  * its ads welcome. Nothing else from them is hidden. Then the site's other labels hide. An ad
  * shown because ads are off isn't asked about. Undefined when it's up to the model.
  */
-function settled(post: Omit<Judged, "scores">, settings: Settings): Verdict | "shown" | undefined {
-  if (!settings.enabled || post.notSlop || settings.trusted.includes(post.handle.toLowerCase())) {
+function settled(
+  post: Omit<Judged, "scores">,
+  settings: Settings,
+  notSlop: NotSlop,
+): Verdict | "shown" | undefined {
+  if (
+    !settings.enabled ||
+    Object.hasOwn(notSlop, post.id) ||
+    settings.trusted.includes(post.handle.toLowerCase())
+  ) {
     return "shown";
   }
   const ad = post.labels.includes("ad");

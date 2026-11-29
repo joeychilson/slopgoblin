@@ -192,7 +192,7 @@
     animation: fade 260ms var(--glide);
   }
 
-  /* Segments: the strictness levels, and the hide mode. A slim track; the chosen one is filled,
+  /* Segments: the strictness levels. A slim track; the chosen one is filled,
    and the fill springs across to the next one picked. */
 
   .segments {
@@ -272,67 +272,11 @@
   .list-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
     margin: 0 0 6px 4px;
   }
 
   .list-head h2 {
     min-width: 0;
-  }
-
-  .peek {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 10px 0 8px;
-    border: 0;
-    border-radius: 9999px;
-    background: var(--well);
-    color: var(--ink-2);
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background 220ms,
-      color 220ms,
-      transform 200ms var(--spring);
-  }
-
-  .peek:hover {
-    background: var(--well-strong);
-  }
-
-  .peek:active {
-    transform: scale(0.95);
-  }
-
-  .peek[aria-pressed="true"] {
-    background: var(--fill);
-    color: var(--on-fill);
-  }
-
-  .peek .icon {
-    transition: transform 320ms var(--spring);
-  }
-
-  .peek[aria-pressed="false"] .icon {
-    transform: scaleY(0.55);
-  }
-
-  .peek kbd {
-    opacity: 0.7;
-    font: 500 11px/1 var(--body);
-  }
-
-  /* A narrow panel keeps the title whole before the shortcut. */
-  @media (max-width: 325px) {
-    .peek kbd {
-      display: none;
-    }
   }
 
   /* With two or more kinds hidden, a native select sits over the title to pick which to show. */
@@ -805,78 +749,6 @@
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     animation: fade 200ms;
-  }
-
-  /* A sketch of three posts in a feed. The middle one is hidden: a slim bar with the goblin on
-   it, which folds away to nothing on Remove. */
-  .sketch {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    height: 84px;
-    margin-bottom: 8px;
-    padding: 0 16px;
-    border-radius: 16px;
-    background: var(--well);
-  }
-
-  .sketch i {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    overflow: hidden;
-  }
-
-  .sketch-post {
-    height: 22px;
-  }
-
-  .sketch-post::before {
-    content: "";
-    flex: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--track);
-  }
-
-  .sketch-post::after {
-    content: "";
-    width: 62%;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--track);
-  }
-
-  .sketch-bar {
-    height: 16px;
-    padding-left: 1px;
-    color: var(--accent);
-    transition:
-      height 420ms var(--glide),
-      opacity 260ms;
-  }
-
-  .sketch-bar svg {
-    flex: none;
-    width: 12px;
-    height: 9px;
-    fill: currentColor;
-    fill-rule: evenodd;
-  }
-
-  .sketch-bar::after {
-    content: "";
-    width: 34%;
-    height: 4px;
-    border-radius: 2px;
-    background: currentColor;
-    opacity: 0.45;
-  }
-
-  .sketch[data-mode="remove"] .sketch-bar {
-    height: 0;
-    opacity: 0;
   }
 
   /* Apart from the switch row above, so a highlighted row and the chips don't run together. */

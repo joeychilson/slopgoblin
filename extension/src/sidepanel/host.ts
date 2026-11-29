@@ -12,8 +12,6 @@ export interface Host {
   setNotSlop: (id: string, notSlop: boolean) => void;
   /** In the active tab when it's there, or opened in a new one. */
   showInFeed: (post: CheckedPost) => void;
-  /** The keyboard shortcut for Peek, when the reader has one. */
-  peekShortcut?: string;
 }
 
 export const HostContext = createContext<Host | null>(null);

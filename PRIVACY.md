@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated November 24, 2026_
+_Last updated November 29, 2026_
 
 Slop Goblin is a Chrome extension that hides junk posts from your X feed. It has no server
 and collects nothing for its developer: no accounts, analytics or telemetry. To judge posts it
@@ -34,13 +34,13 @@ it to improve its products.
 - **Your API key**, in the extension's local storage. It's sent only to Google.
 - **Your settings**, including the handles you've marked "Always show", in Chrome's synced
   storage. If you use Chrome Sync, Chrome syncs them to your other devices.
-- **Answers**: for each post judged, its ID, the model's scores and whether you let it
-  through, without its text, so a post isn't sent twice. They're deleted 30 days after the
-  post was last seen.
+- **Posts you let through**: the IDs of the last 1,000, with when, in the extension's local
+  storage, so they aren't hidden or sent again.
+- **Answers**: for each post judged, its ID and the model's scores, without its text, so a
+  post isn't sent twice. They're deleted 30 days after the post was last seen.
 - **The side panel's list**: for each post checked since Chrome started, its address, name,
-  handle, avatar address and first 600 characters, the model's scores, X's labels on it,
-  whether you follow its author and whether you let it through. It's kept in memory and
-  cleared when Chrome quits.
+  handle, avatar address and first 600 characters, the model's scores, X's labels on it and
+  whether you follow its author. It's kept in memory and cleared when Chrome quits.
 - **This month's usage**: how many posts were checked and how many tokens that took.
 - **X's theme** (light, dim or dark), so the side panel can match it.
 

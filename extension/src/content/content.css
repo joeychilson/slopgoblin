@@ -21,8 +21,7 @@
   --sg-hover: rgb(231 233 234 / 0.03);
 }
 
-[data-sg="collapsed"] > :not(.sg-bar),
-[data-sg="removed"] {
+[data-sg="collapsed"] > :not(.sg-bar) {
   display: none !important;
 }
 

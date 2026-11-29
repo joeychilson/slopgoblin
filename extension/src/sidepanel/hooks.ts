@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { CheckedPost } from "../core/checked.ts";
 import type { RuntimeMessage, TabMessage, TabState } from "../core/messages.ts";
 import { loadSettings, updateSettings, watchSettings } from "../core/settings.ts";
-import { store, thisMonth, type Stored } from "../core/storage.ts";
+import { store, thisMonth, type NotSlop, type Stored } from "../core/storage.ts";
 import type { Host } from "./host.ts";
 
 const SETTINGS = { get: loadSettings, watch: watchSettings };
@@ -28,6 +28,14 @@ function useStored<T>(item: Pick<Stored<T>, "get" | "watch">): T | null | undefi
 }
 
 export const useApiKey = () => useStored(store.apiKey);
+
+const NONE: NotSlop = {};
+
+/** The posts the reader let through, kept live. Undefined while loading. */
+export function useNotSlop() {
+  const notSlop = useStored(store.notSlop);
+  return notSlop === null ? NONE : notSlop;
+}
 
 export const useStatus = () => useStored(store.status) ?? { kind: "ok" as const };
 
@@ -155,7 +163,6 @@ function sendToTab<T>(tabId: number, message: TabMessage): Promise<T | undefined
 
 /** The panel's host in the extension: settings in Chrome's storage, posts in the reader's tabs. */
 export function useChromeHost(tab: ActiveTab | null | undefined): Host {
-  const peekShortcut = useShortcut("toggle-peek");
   // Only a tab Slop Goblin runs in can show a post in place.
   const tabId = tab?.state ? tab.id : undefined;
   return useMemo(
@@ -168,18 +175,7 @@ export function useChromeHost(tab: ActiveTab | null | undefined): Host {
           tabId !== undefined && (await sendToTab<boolean>(tabId, { type: "reveal", id: post.id }));
         if (!found) await chrome.tabs.create({ url: post.url });
       },
-      peekShortcut,
     }),
-    [tabId, peekShortcut],
+    [tabId],
   );
-}
-
-function useShortcut(name: string) {
-  const [shortcut, setShortcut] = useState<string>();
-  useEffect(() => {
-    void chrome.commands.getAll().then((commands) => {
-      setShortcut(commands.find((c) => c.name === name)?.shortcut || undefined);
-    });
-  }, [name]);
-  return shortcut;
 }

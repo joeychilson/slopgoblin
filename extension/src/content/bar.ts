@@ -13,7 +13,6 @@ export function renderCell(cell: HTMLElement, view: View) {
   }
 
   cell.dataset.sg = view.mode;
-  if (view.mode === "removed") return;
 
   if (!bar) {
     bar = el("div", "sg-bar");
@@ -29,7 +28,7 @@ export function renderCell(cell: HTMLElement, view: View) {
   if (hadFocus) [...bar.querySelectorAll<HTMLElement>("button")].at(-1)?.focus();
 }
 
-function row(view: Exclude<View, { mode: "shown" | "removed" }>) {
+function row(view: Exclude<View, { mode: "shown" }>) {
   const name = displayName(view.author);
   if (view.mode === "collapsed") {
     // The author's faded avatar stands in for the post. A porn bot's avatar would defeat the point.
@@ -58,7 +57,7 @@ function row(view: Exclude<View, { mode: "shown" | "removed" }>) {
       ),
     );
   }
-  if (main) parts.push(button(main.action, "sg-link sg-primary", main.label));
+  parts.push(button(main.action, "sg-link sg-primary", main.label));
   return el("div", "sg-context", parts);
 }
 

@@ -26,8 +26,6 @@ export async function recordChecked(posts: CheckedPost[]) {
           followed: post.followed ?? prev.followed,
           labels: [...new Set([...prev.labels, ...post.labels])],
           scores: Object.keys(post.scores).length ? post.scores : prev.scores,
-          // Once a post has scores in this session, `updateChecked` owns its `notSlop` state.
-          notSlop: Object.keys(prev.scores).length ? prev.notSlop : post.notSlop,
           at: Math.min(post.at, prev.at),
         }
       : post;
@@ -36,15 +34,6 @@ export async function recordChecked(posts: CheckedPost[]) {
   }
   await store.checked.set(items);
   await dropOldest(all);
-}
-
-export async function updateChecked(id: string, change: Partial<CheckedPost>) {
-  const all = await load();
-  const post = all.get(id);
-  if (!post) return;
-  const entry = { ...post, ...change };
-  all.set(id, entry);
-  await store.checked.set({ [id]: entry });
 }
 
 async function dropOldest(all: Map<string, CheckedPost>) {

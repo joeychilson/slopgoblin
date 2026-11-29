@@ -1,5 +1,5 @@
 import { hiddenAmong } from "../core/checked.ts";
-import { loadSettings, watchSettings } from "../core/settings.ts";
+import { loadNotSlop, loadSettings, watchSettings } from "../core/settings.ts";
 import { store } from "../core/storage.ts";
 import { checkedPosts } from "./checked.ts";
 
@@ -13,6 +13,7 @@ export function startBadge() {
   void chrome.action.setBadgeTextColor({ color: "#ffffff" });
   watchSettings(updateBadge);
   store.checked.watch(updateBadge);
+  store.notSlop.watch(updateBadge);
   updateBadge();
 }
 
@@ -27,8 +28,12 @@ function updateBadge() {
 }
 
 async function show() {
-  const [posts, settings] = await Promise.all([checkedPosts(), loadSettings()]);
-  const count = hiddenAmong(posts, settings).length;
+  const [posts, settings, notSlop] = await Promise.all([
+    checkedPosts(),
+    loadSettings(),
+    loadNotSlop(),
+  ]);
+  const count = hiddenAmong(posts, settings, notSlop).length;
   // Four characters is about all that fits.
   await chrome.action.setBadgeText({ text: count > 99 ? "99+" : count ? String(count) : "" });
   await chrome.action.setTitle({

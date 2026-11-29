@@ -30,19 +30,15 @@ interface Recent {
   gone?: boolean;
 }
 
-export function HiddenList(props: { hidden: HiddenPost[]; peek: boolean }) {
-  const { hidden, peek } = props;
+export function HiddenList({ hidden }: { hidden: HiddenPost[] }) {
   const host = useHost();
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState<CategoryId | "">("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [recent, setRecent] = useState<Recent | null>(null);
   const [prevHidden, setPrevHidden] = useState(hidden);
-  const filterSelect = useRef<HTMLSelectElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const restoring = useRef<string | null>(null);
-  // With nothing hidden and Peek off, the list goes with the Undo bar.
-  const listStays = hidden.length > 0 || peek;
 
   // Focus stays with the post Undo brought back, once the list has it again. Undo always changes
   // the list, so this settles on that change: a post this strictness or kind doesn't show sends
@@ -55,8 +51,8 @@ export function HiddenList(props: { hidden: HiddenPost[]; peek: boolean }) {
       `.item[data-id="${CSS.escape(id)}"] .item-open`,
     );
     if (row) row.focus();
-    else focusWhatStays(list.current, filterSelect.current, listStays);
-  }, [hidden, listStays]);
+    else focusWhatStays(list.current);
+  }, [hidden]);
 
   // Rows there when the panel opens arrive one after another. Once the list changes, rows arrive
   // at once: a new post, a filter, or a post let through and brought back.
@@ -140,10 +136,10 @@ export function HiddenList(props: { hidden: HiddenPost[]; peek: boolean }) {
 
   function dismissRecent(hadFocus: boolean) {
     setRecent(null);
-    if (hadFocus) focusWhatStays(list.current, filterSelect.current, listStays);
+    if (hadFocus) focusWhatStays(list.current);
   }
 
-  if (!hidden.length && !peek && !recent) return null;
+  if (!hidden.length && !recent) return null;
 
   const heading = active ? CATEGORY[active].label : "Hidden posts";
   return (
@@ -157,7 +153,6 @@ export function HiddenList(props: { hidden: HiddenPost[]; peek: boolean }) {
             </h2>
             <Icon d={ICONS.chevron} size={16} weight={2.4} />
             <select
-              ref={filterSelect}
               aria-label="Filter hidden posts by kind"
               title="Show one kind"
               value={active}
@@ -183,7 +178,6 @@ export function HiddenList(props: { hidden: HiddenPost[]; peek: boolean }) {
         ) : (
           <h2>{heading}</h2>
         )}
-        <Peek on={peek} />
       </div>
 
       {recent && (
@@ -195,7 +189,7 @@ export function HiddenList(props: { hidden: HiddenPost[]; peek: boolean }) {
         />
       )}
 
-      {visible.length > 0 ? (
+      {visible.length > 0 && (
         <ul ref={list} className="list">
           {visible.map((item) => {
             const { id } = item.post;
@@ -211,20 +205,18 @@ export function HiddenList(props: { hidden: HiddenPost[]; peek: boolean }) {
             );
           })}
         </ul>
-      ) : (
-        !recent && <p className="hint">Nothing hidden right now.</p>
       )}
     </section>
   );
 }
 
-/** Where focus goes when the Undo bar closes with no post of its own to go to. */
-function focusWhatStays(list: HTMLElement | null, filter: HTMLElement | null, listStays: boolean) {
+/**
+ * Where focus goes when the Undo bar closes with no post of its own to go to: the first post
+ * listed, or the strictness once none are.
+ */
+function focusWhatStays(list: HTMLElement | null) {
   (
-    (listStays &&
-      (list?.querySelector<HTMLElement>(".item-open") ??
-        filter ??
-        document.querySelector<HTMLElement>(".peek"))) ||
+    list?.querySelector<HTMLElement>(".item-open") ??
     document.querySelector<HTMLElement>(".summary input:checked")
   )?.focus({ preventScroll: true });
 }
@@ -290,23 +282,6 @@ function UndoBar(props: {
         Undo
       </button>
     </div>
-  );
-}
-
-function Peek({ on }: { on: boolean }) {
-  const host = useHost();
-  return (
-    <button
-      type="button"
-      className="peek"
-      aria-pressed={on}
-      title="Show hidden posts in the feed, with a label"
-      onClick={() => host.updateSettings(() => ({ peek: !on }))}
-    >
-      <Icon d={ICONS.eye} size={16} />
-      Peek in feed
-      {host.peekShortcut && <kbd>{host.peekShortcut}</kbd>}
-    </button>
   );
 }
 

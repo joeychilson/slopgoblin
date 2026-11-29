@@ -1,26 +1,12 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import type { HiddenPost } from "../core/checked.ts";
 import { USD_PER_MILLION_TOKENS } from "../core/decisions.ts";
-import { GOBLIN_GLYPH } from "../core/glyphs.ts";
 import { trusting, type Settings as SettingsData } from "../core/settings.ts";
 import { store, type Usage } from "../core/storage.ts";
 import { CATEGORIES } from "../core/taxonomy.ts";
-import { ICONS, Icon, Segments, Switch } from "./controls.tsx";
+import { ICONS, Icon, Switch } from "./controls.tsx";
 import { useUsage } from "./hooks.ts";
 import { useHost } from "./host.ts";
-
-type HideMode = SettingsData["hideMode"];
-
-const HIDE_MODES: Record<HideMode, { label: string; hint: string }> = {
-  collapse: {
-    label: "Slim bar",
-    hint: "Leaves a slim bar that says why. Click it to see the post.",
-  },
-  remove: {
-    label: "Remove",
-    hint: "Takes the post out completely. It’s only listed in this panel.",
-  },
-};
 
 export function Settings(props: { settings: SettingsData; apiKey: string; hidden: HiddenPost[] }) {
   const { settings, apiKey, hidden } = props;
@@ -65,26 +51,6 @@ export function Settings(props: { settings: SettingsData; apiKey: string; hidden
             />
           ))}
         </ul>
-      </section>
-
-      <section aria-labelledby="mode-title">
-        <h2 id="mode-title" className="section-title">
-          When a post is hidden
-        </h2>
-        <FeedSketch mode={settings.hideMode} />
-        <Segments<HideMode>
-          name="hide-mode"
-          label="When a post is hidden"
-          value={settings.hideMode}
-          options={(Object.keys(HIDE_MODES) as HideMode[]).map((mode) => ({
-            value: mode,
-            label: HIDE_MODES[mode].label,
-          }))}
-          onChange={(hideMode) => host.updateSettings(() => ({ hideMode }))}
-        />
-        <p className="hint" key={settings.hideMode}>
-          {HIDE_MODES[settings.hideMode].hint}
-        </p>
       </section>
 
       <section ref={trustedSection} aria-labelledby="trusted-title">
@@ -169,20 +135,6 @@ function SwitchRow(props: {
         <Switch id={id} label={props.title} checked={props.on} onChange={props.onChange} />
       </label>
     </li>
-  );
-}
-
-function FeedSketch({ mode }: { mode: HideMode }) {
-  return (
-    <div className="sketch" data-mode={mode} aria-hidden="true">
-      <i className="sketch-post" />
-      <i className="sketch-bar">
-        <svg viewBox={GOBLIN_GLYPH.viewBox}>
-          <path d={GOBLIN_GLYPH.d} />
-        </svg>
-      </i>
-      <i className="sketch-post" />
-    </div>
   );
 }
 

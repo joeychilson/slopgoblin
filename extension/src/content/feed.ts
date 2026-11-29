@@ -10,9 +10,10 @@ import type {
 import { judge, needsScores, type Judged } from "../core/policy.ts";
 import { isReply, type Label, type Post, type ReaderNote } from "../core/post.ts";
 import { trusting, updateSettings, watchSettings, type Settings } from "../core/settings.ts";
+import { store, type NotSlop } from "../core/storage.ts";
 import type { SiteAdapter, SiteData } from "../sites/site.ts";
 import { renderCell } from "./bar.ts";
-import { letThroughFromPanel, step, viewFor, type BarAction, type PostState } from "./view.ts";
+import { letThroughFromElsewhere, step, viewFor, type BarAction, type PostState } from "./view.ts";
 
 const RETRY_MS = 20_000;
 /** Short settle skips rapid scroll-bys without delaying text posts. */
@@ -31,17 +32,20 @@ interface Tracked extends PostState {
   status: "idle" | "pending" | "done";
   queued?: boolean;
   scores: Scores;
-  notSlop: boolean;
   checkedAt?: number;
 }
 
-export function startFeed(site: SiteAdapter, initialSettings: Settings) {
-  new Feed(site, initialSettings);
+export function startFeed(site: SiteAdapter, settings: Settings, notSlop: NotSlop) {
+  new Feed(site, settings, notSlop);
 }
 
 class Feed {
   private readonly site: SiteAdapter;
   private settings: Settings;
+  /** As saved. A let-through from a bar here shows once it's saved, like one from anywhere else. */
+  private notSlop: NotSlop;
+  /** Posts let through, or back, from a bar here, until that's saved. */
+  private readonly saving = new Set<string>();
   private readonly posts = new Map<string, Tracked>();
   private readonly follows = new Map<string, boolean>();
   private readonly labels = new Map<string, Label[]>();
@@ -59,11 +63,13 @@ class Feed {
   private readonly intersection: IntersectionObserver;
   private readonly viewport: IntersectionObserver;
   private readonly unwatchSettings: () => void;
+  private readonly unwatchNotSlop: () => void;
   private readonly unwatchData: (() => void) | undefined;
 
-  constructor(site: SiteAdapter, settings: Settings) {
+  constructor(site: SiteAdapter, settings: Settings, notSlop: NotSlop) {
     this.site = site;
     this.settings = settings;
+    this.notSlop = notSlop;
     // Runs before paint so remounted posts are hidden again without flashing.
     this.observer = new MutationObserver((records) => this.onMutations(records));
     this.intersection = new IntersectionObserver((entries) => this.onIntersect(entries), {
@@ -71,6 +77,7 @@ class Feed {
     });
     this.viewport = new IntersectionObserver((entries) => this.onViewport(entries));
     this.unwatchSettings = watchSettings((next) => this.onSettings(next));
+    this.unwatchNotSlop = store.notSlop.watch((next) => this.onNotSlop(next ?? {}));
     // Before first scan so followed authors and site-labeled posts are never sent to Google.
     this.unwatchData = site.watchData?.((data) => this.onData(data));
     document.addEventListener("click", this.onBarClick, true);
@@ -215,7 +222,7 @@ class Feed {
       if (this.posts.size < KEEP) break;
       if (!this.elementsOf(old).length) this.posts.delete(id);
     }
-    const t: Tracked = { post, status: "idle", scores: {}, notSlop: false, revealed: false };
+    const t: Tracked = { post, status: "idle", scores: {}, revealed: false };
     this.posts.set(post.id, t);
     return t;
   }
@@ -230,11 +237,33 @@ class Feed {
     for (const el of document.querySelectorAll(`[${ID_ATTR}]`)) {
       const t = this.trackedOf(el);
       if (!t) continue;
-      // Show first so previously `display: none` cells have a real rect for `isNear`.
+      // Show first so `isNear` measures the cell as it now shows.
       this.show(t, el, true);
       this.askIfNear(t);
     }
     this.changed();
+  }
+
+  /**
+   * Let-throughs once saved, from a bar here or in another tab, or from the side panel. A post
+   * whose let-through was undone may need asking about now.
+   */
+  private onNotSlop(next: NotSlop) {
+    const changed = [...this.posts.values()].filter(
+      ({ post }) => Object.hasOwn(next, post.id) !== Object.hasOwn(this.notSlop, post.id),
+    );
+    for (const t of changed) {
+      // A post let through, or back, from its bar here already has its line.
+      if (this.saving.has(t.post.id)) continue;
+      const hidden = Boolean(this.verdict(t));
+      t.letThrough = letThroughFromElsewhere(t.letThrough, Object.hasOwn(next, t.post.id), hidden);
+    }
+    this.notSlop = next;
+    for (const t of changed) {
+      // The reader just acted on it here, so it changes even if partly scrolled out of view.
+      this.render(t, this.saving.delete(t.post.id));
+      this.askIfNear(t);
+    }
   }
 
   private onData(data: SiteData) {
@@ -252,10 +281,10 @@ class Feed {
 
   private judged(t: Tracked): Judged {
     return {
+      id: t.post.id,
       scores: t.scores,
       labels: this.labelsOf(t),
       handle: t.post.author.handle,
-      notSlop: t.notSlop,
       followed: this.follows.get(handleOf(t)),
     };
   }
@@ -265,12 +294,16 @@ class Feed {
   }
 
   private verdict(t: Tracked) {
-    return judge(this.judged(t), this.settings);
+    return judge(this.judged(t), this.settings, this.notSlop);
   }
 
   /** Whether the model's answer could change how the post is shown. */
   private worthAsking(t: Tracked) {
-    return needsScores({ ...this.judged(t), isReply: isReply(t.post) }, this.settings);
+    return needsScores(
+      { ...this.judged(t), isReply: isReply(t.post) },
+      this.settings,
+      this.notSlop,
+    );
   }
 
   private wantsRequest(t: Tracked) {
@@ -309,7 +342,6 @@ class Feed {
 
     if ("scores" in res) {
       t.scores = res.scores;
-      t.notSlop ||= res.notSlop;
       t.status = "done";
       t.checkedAt ??= Date.now();
       this.touched(t);
@@ -419,17 +451,25 @@ class Feed {
   };
 
   private act(t: Tracked, action: BarAction) {
+    // An extension reload or update cuts this script off: nothing can be saved, so the page
+    // goes back as it was.
+    if (!chrome.runtime?.id) {
+      this.stop();
+      return;
+    }
     const next = step(t, action);
     t.revealed = next.revealed;
     t.letThrough = next.letThrough;
-    // A settings change shows every post again, this one included.
+    // Saved changes redraw the post when they arrive: a settings change redraws every post, and
+    // a let-through the posts it changes.
     if (next.trust !== undefined) {
       void updateSettings(trusting(t.post.author.handle, next.trust));
       return;
     }
     if (next.notSlop !== undefined) {
-      t.notSlop = next.notSlop;
+      this.saving.add(t.post.id);
       void this.send({ type: "not-slop", id: t.post.id, notSlop: next.notSlop });
+      return;
     }
     this.render(t, true);
   }
@@ -459,14 +499,6 @@ class Feed {
         sendResponse(Boolean(el));
         break;
       }
-      case "not-slop": {
-        const t = this.posts.get(message.id);
-        if (!t || t.notSlop === message.notSlop) break;
-        t.letThrough = letThroughFromPanel(t.letThrough, message.notSlop, Boolean(this.verdict(t)));
-        t.notSlop = message.notSlop;
-        this.render(t, false);
-        break;
-      }
     }
     return false;
   };
@@ -492,7 +524,6 @@ class Feed {
       if (this.unsent.size) {
         const posts: CheckedPost[] = [...this.unsent].map((t) => ({
           ...this.judged(t),
-          id: t.post.id,
           url: t.post.url,
           name: t.post.author.name,
           avatar: t.avatar,
@@ -523,6 +554,7 @@ class Feed {
     this.intersection.disconnect();
     this.viewport.disconnect();
     this.unwatchSettings();
+    this.unwatchNotSlop();
     this.unwatchData?.();
     document.removeEventListener("click", this.onBarClick, true);
     chrome.runtime.onMessage.removeListener(this.onTabMessage);

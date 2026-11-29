@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import type { CheckedPost, HiddenPost } from "../core/checked.ts";
 import type { Settings } from "../core/settings.ts";
+import type { NotSlop } from "../core/storage.ts";
 import { ICONS, Icon, Switch } from "./controls.tsx";
-import { HiddenList } from "./HiddenList.tsx";
+import { HiddenList } from "./hidden-list.tsx";
 import { useHost } from "./host.ts";
-import { Summary } from "./Summary.tsx";
+import { Summary } from "./summary.tsx";
 
 /** The header over home: the name, Settings when there's a settings view to open, and the switch. */
 export function HomeTop(props: { enabled: boolean; onSettings?: () => void; embedded?: boolean }) {
@@ -36,17 +37,24 @@ export function HomeTop(props: { enabled: boolean; onSettings?: () => void; embe
 export function Home(props: {
   settings: Settings;
   checked: CheckedPost[];
+  notSlop: NotSlop;
   hidden: HiddenPost[];
   /** The active tab's posts still on the way. */
   pending: number;
   /** Said in place of the counts while the active tab needs something first. */
   message?: ReactNode;
 }) {
-  const { settings, checked, hidden, pending, message } = props;
+  const { settings, checked, notSlop, hidden, pending, message } = props;
   return (
     <>
-      <Summary settings={settings} checked={checked} pending={pending} message={message} />
-      {settings.enabled && <HiddenList hidden={hidden} peek={settings.peek} />}
+      <Summary
+        settings={settings}
+        checked={checked}
+        notSlop={notSlop}
+        pending={pending}
+        message={message}
+      />
+      {settings.enabled && <HiddenList hidden={hidden} />}
     </>
   );
 }

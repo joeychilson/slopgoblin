@@ -27,8 +27,6 @@ to see the post.
   accounts you mark "Always show" alone, and never asks Google about them.
 - Lists what's been hidden lately in a side panel, from every tab, where you
   can let a post through or always show its author.
-- Peek (<kbd>Alt+Shift+P</kbd>) shows hidden posts in place, with a label,
-  so you can check the goblin's work.
 - Reads X's community notes as evidence about a post.
 
 ## Install

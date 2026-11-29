@@ -30,7 +30,6 @@ Each post you scroll past is judged by Google's Gemini Decisions API, with your 
 • Posts X itself labels as a paid partnership or "Made with AI" are hidden without asking Google.
 • Your own posts, people you follow (apart from their ads) and accounts you mark "Always show" are left alone, and Google is never asked about them.
 • The side panel lists what's been hidden lately, from every tab, and how many posts each strictness would hide.
-• Peek (Alt+Shift+P) shows hidden posts in place, with a label, so you can check its work.
 • Community notes count as evidence about a post.
 
 You need a Gemini API key from Google AI Studio. A free key works. A paid one costs about 10¢ per 1,000 posts.
@@ -61,12 +60,12 @@ Hides junk posts (AI slop, ragebait, clickbait, spam, NSFW, scams and ads) from 
 
 **Permission justifications:**
 
-| Permission                                         | Justification                                                                                                                                                          |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`                                          | Keeps the user's settings, their Gemini API key, cached answers so a post isn't judged twice, and the list of hidden posts the side panel shows.                       |
-| `sidePanel`                                        | The side panel lists hidden posts and holds the settings.                                                                                                              |
-| Host `https://x.com/*`                             | The content scripts read the posts on x.com and hide the ones the user doesn't want. The extension also finds open x.com tabs, to pass on a post the user let through. |
-| Host `https://generativelanguage.googleapis.com/*` | Sends each post to Google's Gemini API, with the user's own key, to judge whether it's junk.                                                                           |
+| Permission                                         | Justification                                                                                                                                                                            |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                          | Keeps the user's settings, the posts they let through, their Gemini API key, cached answers so a post isn't judged twice, and the list of hidden posts the side panel shows.             |
+| `sidePanel`                                        | The side panel lists hidden posts and holds the settings.                                                                                                                                |
+| Host `https://x.com/*`                             | The content scripts read the posts on x.com and hide the ones the user doesn't want. The extension also finds open x.com tabs, to have them check their posts once the user saves a key. |
+| Host `https://generativelanguage.googleapis.com/*` | Sends each post to Google's Gemini API, with the user's own key, to judge whether it's junk.                                                                                             |
 
 **Remote code:** No. All code ships in the package. Posts are sent to Google's API as data;
 nothing it returns is run.

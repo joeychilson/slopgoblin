@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { loadSettings, updateSettings } from "./settings.ts";
+import { loadSettings, notSlopWith, updateSettings } from "./settings.ts";
 
 describe("updateSettings", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -30,5 +30,19 @@ describe("updateSettings", () => {
     const saved = await loadSettings();
     expect(saved.categories.ragebait).toBe(false);
     expect(saved.categories.ai_slop).toBe(false);
+  });
+});
+
+describe("notSlopWith", () => {
+  it("keeps the newest thousand let-throughs, and takes one back", () => {
+    // The oldest is in the middle, so only its time says it goes.
+    const full = Object.fromEntries(
+      Array.from({ length: 1000 }, (_, i) => [`x:${i}`, i === 500 ? 0 : i + 1]),
+    );
+    const added = notSlopWith(full, "x:new", true);
+    expect(Object.keys(added)).toHaveLength(1000);
+    expect(added).not.toHaveProperty("x:500");
+    expect(added).toHaveProperty("x:0");
+    expect(notSlopWith(added, "x:new", false)).not.toHaveProperty("x:new");
   });
 });

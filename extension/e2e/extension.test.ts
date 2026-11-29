@@ -277,12 +277,8 @@ describe("on X", { timeout: 30_000 }, () => {
     const asked = m.sent.length;
     await settings(m.sw, { strictness: "strict" });
     await shows(x, "maybe", "collapsed", /^Possibly clickbait/);
-    await settings(m.sw, { strictness: "balanced", peek: true });
-    await shows(x, "nsfwbot", "revealed");
-    expect((await state(x, "nsfwbot")).bar).not.toMatch(/Hide/);
-    await settings(m.sw, { peek: false, hideMode: "remove" });
-    await shows(x, "rager", "removed");
-    await settings(m.sw, { hideMode: "collapse", categories: { ragebait: false } });
+    await settings(m.sw, { strictness: "balanced", categories: { ragebait: false } });
+    await shows(x, "maybe", "shown");
     await shows(x, "rager", "shown");
     await settings(m.sw, { categories: {}, enabled: false });
     await shows(x, "nsfwbot", "shown");
@@ -1057,6 +1053,93 @@ describe("when rate-limited or missing a key", { timeout: 60_000 }, () => {
         .toMatchObject({
           sg: "collapsed",
         });
+    } finally {
+      await m.ctx.close();
+    }
+  });
+});
+
+describe("let-throughs", { timeout: 60_000 }, () => {
+  const older: MockPost = { id: "701", handle: "older", name: "Older", text: "Old [ragebait .9]" };
+  const newer: MockPost = { id: "702", handle: "newer", name: "Newer", text: "New [ragebait .9]" };
+
+  async function open(posts: MockPost[]) {
+    const m = await launch(posts);
+    const x = await m.ctx.newPage();
+    await x.goto("https://x.com/home");
+    return { m, x };
+  }
+
+  it("hides a post here again when a let-through from here pushes it off the list", async () => {
+    const m = await launch([older, newer]);
+    try {
+      // A full list, whose oldest is on the page.
+      await m.sw.evaluate(() => {
+        const notSlop: Record<string, number> = { "x:701": 1 };
+        for (let i = 0; i < 999; i++) notSlop[`x:other${i}`] = 2 + i;
+        return chrome.storage.local.set({ notSlop });
+      });
+      const x = await m.ctx.newPage();
+      await x.goto("https://x.com/home");
+      await shows(x, "newer", "collapsed");
+      await shows(x, "older", "shown");
+      await click(x, "newer", ".sg-row");
+      await click(x, "newer", "[data-sg-action=not-slop]");
+      await shows(x, "newer", "confirmed");
+      await shows(x, "older", "collapsed");
+    } finally {
+      await m.ctx.close();
+    }
+  });
+
+  it("changes a post no more than the reader asks, when they press twice quickly", async () => {
+    const { m, x } = await open([newer]);
+    try {
+      await click(x, "newer", ".sg-row");
+      await shows(x, "newer", "revealed");
+      await x.locator(cellOf("newer")).evaluate((cell) => {
+        const seen: string[] = [];
+        Object.assign(window, { seen });
+        new MutationObserver((records) => {
+          for (const record of records) seen.push(record.oldValue ?? "shown");
+        }).observe(cell, { attributeFilter: ["data-sg"], attributeOldValue: true });
+      });
+      await x.focus(`${cellOf("newer")} [data-sg-action=not-slop]`);
+      // X often keeps the page busy, so both presses wait their turn and land together.
+      const busy = x.evaluate(() => {
+        const until = performance.now() + 300;
+        while (performance.now() < until);
+      });
+      await sleep(50);
+      await Promise.all([x.keyboard.press("Enter"), x.keyboard.press("Enter")]);
+      await busy;
+      await sleep(1000);
+      const { seen, now } = await x.locator(cellOf("newer")).evaluate((cell) => ({
+        seen: (window as unknown as { seen: string[] }).seen,
+        now: (cell as HTMLElement).dataset.sg ?? "shown",
+      }));
+      const views = [...seen, now].filter((view, i, all) => view !== all[i - 1]);
+      expect(views.length - 1).toBeLessThanOrEqual(2);
+      const saved = await m.sw.evaluate(() => chrome.storage.local.get("notSlop"));
+      expect(now === "confirmed").toBe(Object.hasOwn(saved.notSlop ?? {}, "x:702"));
+    } finally {
+      await m.ctx.close();
+    }
+  });
+
+  it("puts the page back when a bar is used after the extension reloads", async () => {
+    const { m, x } = await open([older, newer]);
+    try {
+      await shows(x, "older", "collapsed");
+      await click(x, "newer", ".sg-row");
+      await shows(x, "newer", "revealed");
+      // Once the tab has nothing left to tell the service worker, only the bar can notice.
+      await sleep(1000);
+      await m.sw.evaluate(() => chrome.runtime.reload()).catch(() => {});
+      await sleep(500);
+      await click(x, "newer", "[data-sg-action=not-slop]");
+      await shows(x, "older", "shown");
+      await shows(x, "newer", "shown");
     } finally {
       await m.ctx.close();
     }

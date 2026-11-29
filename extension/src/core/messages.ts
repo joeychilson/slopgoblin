@@ -10,11 +10,12 @@ export type RuntimeMessage =
   | { type: "classify"; post: Post; cachedOnly: boolean; priority: Priority }
   | { type: "prioritize"; ids: string[] }
   | { type: "checked"; posts: CheckedPost[] }
+  /** Lets a post through, or takes that back, from its bar or the side panel. */
   | { type: "not-slop"; id: string; notSlop: boolean }
   | { type: "tab-state"; state: TabState };
 
 export type ClassifyResponse =
-  | { scores: Scores; notSlop: boolean }
+  | { scores: Scores }
   | { unavailable: true }
   /** No working API key yet; the tab stops retrying until one is saved. */
   | { needsKey: true }
@@ -23,8 +24,7 @@ export type ClassifyResponse =
 export type TabMessage =
   | { type: "get-tab-state" }
   | { type: "retry" }
-  | { type: "reveal"; id: string }
-  | { type: "not-slop"; id: string; notSlop: boolean };
+  | { type: "reveal"; id: string };
 
 export interface TabState {
   pending: number;

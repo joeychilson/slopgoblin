@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { hiddenAtEach, type CheckedPost } from "../core/checked.ts";
 import type { Settings } from "../core/settings.ts";
+import type { NotSlop } from "../core/storage.ts";
 import { STRICTNESS, TRADEOFF, type Strictness } from "../core/taxonomy.ts";
 import { Segments } from "./controls.tsx";
 import { useHost } from "./host.ts";
@@ -8,16 +9,18 @@ import { useHost } from "./host.ts";
 export function Summary(props: {
   settings: Settings;
   checked: CheckedPost[];
+  notSlop: NotSlop;
   /** The active tab's posts still on the way. */
   pending: number;
   /** Said in place of the counts while the active tab needs something first. */
   message?: ReactNode;
 }) {
-  const { settings, checked, pending, message } = props;
+  const { settings, checked, notSlop, pending, message } = props;
   const host = useHost();
   const counts = useMemo(
-    () => (settings.enabled && checked.length ? hiddenAtEach(checked, settings) : undefined),
-    [checked, settings],
+    () =>
+      settings.enabled && checked.length ? hiddenAtEach(checked, settings, notSlop) : undefined,
+    [checked, notSlop, settings],
   );
 
   // Strictness changes nothing while filtering is off, so omit it.

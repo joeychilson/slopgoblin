@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { DecisionError, decide } from "../core/decisions.ts";
 import { store } from "../core/storage.ts";
-import { Den } from "./Den.tsx";
-import { Lurker } from "./Lurker.tsx";
+import { Den } from "./den.tsx";
+import { Lurker } from "./lurker.tsx";
 
 export function Setup() {
   const [key, setKey] = useState("");

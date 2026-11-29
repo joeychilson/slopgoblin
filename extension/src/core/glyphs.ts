@@ -5,7 +5,7 @@
 
 /**
  * The goblin's head in one color, eyes cut out (fill-rule: evenodd), for drawing at text size
- * next to a reason: in the feed and in the side panel's settings sketch.
+ * next to a reason in the feed.
  */
 export const GOBLIN_GLYPH = {
   viewBox: "0 4 32 24",

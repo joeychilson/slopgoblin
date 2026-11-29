@@ -58,7 +58,7 @@ export function FeedPost(props: {
           </button>
         )}
       </Fold>
-      <Fold open={view.mode !== "collapsed" && view.mode !== "removed"}>
+      <Fold open={view.mode !== "collapsed"}>
         <Fold open={view.mode === "revealed" || view.mode === "confirmed"}>
           {(line.mode === "revealed" || line.mode === "confirmed") && (
             <Context name={name} view={line} onAction={onAction} />
@@ -104,7 +104,7 @@ function Context(props: { name: string; view: LineView; onAction: (action: BarAc
       {more.map(({ action, label }) => (
         <Action key={action} label={label} onClick={() => onAction(action)} />
       ))}
-      {main && <Action label={main.label} primary onClick={() => onAction(main.action)} />}
+      <Action label={main.label} primary onClick={() => onAction(main.action)} />
     </div>
   );
 }

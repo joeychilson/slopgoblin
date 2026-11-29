@@ -5,7 +5,6 @@ interface Entry {
   /** The `questionKey` these scores answer. */
   key: string;
   scores: Scores;
-  notSlop?: boolean;
   seen: number;
 }
 

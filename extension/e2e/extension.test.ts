@@ -277,12 +277,8 @@ describe("on X", { timeout: 30_000 }, () => {
     const asked = m.sent.length;
     await settings(m.sw, { strictness: "strict" });
     await shows(x, "maybe", "collapsed", /^Possibly clickbait/);
-    await settings(m.sw, { strictness: "balanced", peek: true });
-    await shows(x, "nsfwbot", "revealed");
-    expect((await state(x, "nsfwbot")).bar).not.toMatch(/Hide/);
-    await settings(m.sw, { peek: false, hideMode: "remove" });
-    await shows(x, "rager", "removed");
-    await settings(m.sw, { hideMode: "collapse", categories: { ragebait: false } });
+    await settings(m.sw, { strictness: "balanced", categories: { ragebait: false } });
+    await shows(x, "maybe", "shown");
     await shows(x, "rager", "shown");
     await settings(m.sw, { categories: {}, enabled: false });
     await shows(x, "nsfwbot", "shown");

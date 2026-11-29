@@ -133,7 +133,11 @@ const settingsAt = (
   categories: Object.fromEntries(CATEGORIES.map((c) => [c.id, on(c.id)])) as Settings["categories"],
 });
 const verdict = (row: Row, settings: Settings) =>
-  judge({ scores: answerFor(row).scores, labels: [], handle: row.author.handle }, settings);
+  judge(
+    { id: row.id, scores: answerFor(row).scores, labels: [], handle: row.author.handle },
+    settings,
+    {},
+  );
 
 const firm = (rows: Row[]) => rows.filter((row) => !row.unsure);
 const clean = (rows: Row[]) => firm(rows).filter((row) => !row.labels.length);

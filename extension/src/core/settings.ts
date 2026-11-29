@@ -1,14 +1,10 @@
-import { store } from "./storage.ts";
+import { store, type NotSlop } from "./storage.ts";
 import { CATEGORIES, type CategoryId, type Strictness } from "./taxonomy.ts";
 
 export interface Settings {
   enabled: boolean;
   strictness: Strictness;
   categories: Record<CategoryId, boolean>;
-  /** "collapse" leaves a slim bar in place of the post; "remove" hides it entirely. */
-  hideMode: "collapse" | "remove";
-  /** Show hidden posts in place, tagged, to audit the filter. */
-  peek: boolean;
   /** Lowercase handles that are never hidden. */
   trusted: string[];
   /** Accounts the reader follows are never hidden either, apart from their ads. */
@@ -22,8 +18,6 @@ export const DEFAULT_SETTINGS: Settings = {
     CategoryId,
     boolean
   >,
-  hideMode: "collapse",
-  peek: false,
   trusted: [],
   trustFollowing: true,
 };
@@ -36,6 +30,21 @@ export const trusting =
     const h = handle.toLowerCase();
     return { trusted: on ? [...new Set([...trusted, h])] : trusted.filter((t) => t !== h) };
   };
+
+/** How many let-throughs are kept. An older one can be hidden again, if it ever turns up. */
+const KEEP_NOT_SLOP = 1000;
+
+/** The let-throughs once a post is let through, or hidden again. */
+export function notSlopWith(saved: NotSlop | undefined, id: string, on: boolean): NotSlop {
+  const kept = Object.entries(saved ?? {}).filter(([other]) => other !== id);
+  if (on) kept.push([id, Date.now()]);
+  return Object.fromEntries(kept.sort(([, a], [, b]) => a - b).slice(-KEEP_NOT_SLOP));
+}
+
+export const setNotSlop = (id: string, on: boolean) =>
+  store.notSlop.update((saved) => notSlopWith(saved, id, on));
+
+export const loadNotSlop = async (): Promise<NotSlop> => (await store.notSlop.get()) ?? {};
 
 export const loadSettings = async () => withDefaults(await store.settings.get());
 

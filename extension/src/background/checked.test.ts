@@ -4,7 +4,7 @@ import type { CheckedPost } from "../core/checked.ts";
 describe("recordChecked", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("preserves avatar, labels, followed and notSlop when another tab sends a stale entry", async () => {
+  it("preserves avatar, labels and followed when another tab sends a stale entry", async () => {
     const session: Record<string, unknown> = {};
     vi.stubGlobal("chrome", {
       storage: {
@@ -19,7 +19,7 @@ describe("recordChecked", () => {
         },
       },
     });
-    const { checkedPosts, recordChecked, updateChecked } = await import("./checked.ts");
+    const { checkedPosts, recordChecked } = await import("./checked.ts");
     const first: CheckedPost = {
       id: "x:1",
       url: "https://x.com/rager/status/1",
@@ -30,24 +30,15 @@ describe("recordChecked", () => {
       scores: { ragebait: 0.9 },
       labels: ["made_with_ai"],
       followed: false,
-      notSlop: false,
       at: 100,
     };
     await recordChecked([first]);
-    await updateChecked("x:1", { notSlop: true });
 
-    // A second tab flushes before its avatar/follows arrive or before it heard about notSlop.
+    // A second tab flushes before its avatar and follows arrive.
     await recordChecked([
-      {
-        ...first,
-        avatar: undefined,
-        labels: [],
-        followed: undefined,
-        notSlop: false,
-        at: 200,
-      },
+      { ...first, avatar: undefined, labels: [], followed: undefined, at: 200 },
     ]);
 
-    expect(await checkedPosts()).toEqual([{ ...first, notSlop: true }]);
+    expect(await checkedPosts()).toEqual([first]);
   });
 });

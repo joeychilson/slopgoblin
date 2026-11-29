@@ -2,7 +2,7 @@ import { DecisionError, decide, questionKey, type Scores } from "../core/decisio
 import type { ClassifyResponse, Priority } from "../core/messages.ts";
 import { REFUSED, needsScores } from "../core/policy.ts";
 import { isReply, type Post } from "../core/post.ts";
-import { loadSettings } from "../core/settings.ts";
+import { loadNotSlop, loadSettings } from "../core/settings.ts";
 import { store, thisMonth, type ServiceStatus, type Usage } from "../core/storage.ts";
 import { getEntry, putEntry } from "./cache.ts";
 
@@ -95,24 +95,17 @@ export function prioritize(ids: string[]) {
   waiting.push(...promoted);
 }
 
-export async function setNotSlop(id: string, notSlop: boolean) {
-  const entry = await getEntry(id);
-  if (entry) await putEntry({ ...entry, notSlop });
-}
-
 async function run(
   post: Post,
   key: string,
   cachedOnly: boolean,
   priority: () => Priority,
 ): Promise<ClassifyResponse> {
-  let entry = await getEntry(post.id);
+  const entry = await getEntry(post.id);
   const now = Date.now();
-  // A post the reader let through won't be hidden, so it isn't asked about again even when it
-  // turns up with more context than it was answered on.
-  if (entry && (entry.key === key || entry.notSlop)) {
+  if (entry?.key === key) {
     if (now - entry.seen > TOUCH_MS) void putEntry({ ...entry, seen: now }).catch(() => {});
-    return { scores: entry.scores, notSlop: Boolean(entry.notSlop) };
+    return { scores: entry.scores };
   }
 
   if (!apiKey || keyRejected) return { needsKey: true };
@@ -122,11 +115,8 @@ async function run(
   if (answer === "unkeyed") return { needsKey: true };
   if (answer === "unavailable") return { unavailable: true };
   const scores = answer === "blocked" ? REFUSED : answer;
-  // Re-read in case the reader let the post through while this request was in flight.
-  const { notSlop } = (await getEntry(post.id)) ?? {};
-  entry = { id: post.id, key, scores, notSlop, seen: Date.now() };
-  await putEntry(entry);
-  return { scores: entry.scores, notSlop: Boolean(entry.notSlop) };
+  await putEntry({ id: post.id, key, scores, seen: Date.now() });
+  return { scores };
 }
 
 async function ask(
@@ -136,16 +126,21 @@ async function ask(
   const queued = await acquire(post.id, priority);
   try {
     if (Date.now() - queued > STALE_MS) return "unavailable";
-    const asked = { labels: post.labels, handle: post.author.handle, isReply: isReply(post) };
+    const asked = {
+      id: post.id,
+      labels: post.labels,
+      handle: post.author.handle,
+      isReply: isReply(post),
+    };
     let withImages = true;
     let transient = 0;
     let rateHits = 0;
 
     for (;;) {
       while (pausedUntil > Date.now() && apiKey && !keyRejected) await waitPause();
-      const settings = await loadSettings();
+      const [settings, notSlop] = await Promise.all([loadSettings(), loadNotSlop()]);
       if (!apiKey || keyRejected) return "unkeyed";
-      if (!needsScores(asked, settings)) return "unavailable";
+      if (!needsScores(asked, settings, notSlop)) return "unavailable";
       const usedKey = apiKey;
       try {
         const { scores, tokens } = await decide(usedKey, post, withImages);

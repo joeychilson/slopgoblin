@@ -1,5 +1,5 @@
 import {
-  letThroughFromPanel,
+  letThroughFromElsewhere,
   step,
   viewFor,
   type BarAction,
@@ -7,7 +7,13 @@ import {
   type View,
 } from "@slopgoblin/extension/content/view.ts";
 import { hiddenAmong, type CheckedPost } from "@slopgoblin/extension/core/checked.ts";
-import { DEFAULT_SETTINGS, trusting, type Settings } from "@slopgoblin/extension/core/settings.ts";
+import {
+  DEFAULT_SETTINGS,
+  notSlopWith,
+  trusting,
+  type Settings,
+} from "@slopgoblin/extension/core/settings.ts";
+import type { NotSlop } from "@slopgoblin/extension/core/storage.ts";
 import type { Host } from "@slopgoblin/extension/sidepanel/host.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -22,7 +28,7 @@ const START_MS = 900;
 const UNREAD: View = { mode: "shown" };
 
 /** What the reader has done to a post in the feed. */
-type Done = Pick<PostState, "revealed" | "letThrough"> & { notSlop?: boolean };
+type Done = Pick<PostState, "revealed" | "letThrough">;
 
 /** A post as the extension's feed keeps it. */
 const stateOf = (post: CheckedPost, done: Done | undefined): PostState => ({
@@ -39,6 +45,7 @@ const stateOf = (post: CheckedPost, done: Done | undefined): PostState => ({
 export function useDemo() {
   const [read, setRead] = useState(0);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [notSlop, setNotSlop] = useState<NotSlop>({});
   const [done, setDone] = useState<ReadonlyMap<string, Done>>(new Map());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const started = useRef(false);
@@ -61,11 +68,11 @@ export function useDemo() {
     timer.current = setTimeout(next, START_MS);
   }, []);
 
-  const checked = useMemo(
-    () => posts.slice(0, read).map((post) => ({ ...post, notSlop: done.get(post.id)?.notSlop })),
-    [read, done],
+  const checked = useMemo(() => posts.slice(0, read), [read]);
+  const hidden = useMemo(
+    () => hiddenAmong(checked, settings, notSlop),
+    [checked, settings, notSlop],
   );
-  const hidden = useMemo(() => hiddenAmong(checked, settings), [checked, settings]);
   const views = useMemo(() => {
     const verdicts = new Map(hidden.map(({ post, verdict }) => [post.id, verdict]));
     return new Map(
@@ -83,15 +90,14 @@ export function useDemo() {
 
   const act = useCallback(
     (post: CheckedPost, action: BarAction) => {
-      const was = done.get(post.id);
-      const next = step(stateOf(post, was), action);
+      const next = step(stateOf(post, done.get(post.id)), action);
       setDone((all) =>
-        new Map(all).set(post.id, {
-          revealed: next.revealed,
-          letThrough: next.letThrough,
-          notSlop: next.notSlop ?? was?.notSlop,
-        }),
+        new Map(all).set(post.id, { revealed: next.revealed, letThrough: next.letThrough }),
       );
+      if (next.notSlop !== undefined) {
+        const on = next.notSlop;
+        setNotSlop((all) => notSlopWith(all, post.id, on));
+      }
       if (next.trust !== undefined) update(trusting(post.handle, next.trust));
     },
     [done, update],
@@ -104,13 +110,12 @@ export function useDemo() {
         const isHidden = hidden.some(({ post }) => post.id === id);
         setDone((all) => {
           const was = all.get(id);
-          const letThrough = letThroughFromPanel(was?.letThrough, on, isHidden);
           return new Map(all).set(id, {
             revealed: was?.revealed ?? false,
-            letThrough,
-            notSlop: on,
+            letThrough: letThroughFromElsewhere(was?.letThrough, on, isHidden),
           });
         });
+        setNotSlop((all) => notSlopWith(all, id, on));
       },
       // As in X: the post opens where it is, with its line, and the feed scrolls to it.
       showInFeed: (post) => {
@@ -126,6 +131,7 @@ export function useDemo() {
   return {
     settings,
     checked,
+    notSlop,
     hidden,
     host,
     /** Posts the goblin hasn't got to yet. */

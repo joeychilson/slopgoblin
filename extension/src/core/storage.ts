@@ -107,6 +107,9 @@ export interface Usage {
 
 export const thisMonth = () => new Date().toISOString().slice(0, 7);
 
+/** Posts the reader let through, by id, with when. */
+export type NotSlop = Record<string, number>;
+
 /** The site's light, dim or dark background, last seen. The side panel matches it. */
 export type SiteTheme = "light" | "dim" | "dark";
 
@@ -118,6 +121,11 @@ export const store = {
   settings: stored<Partial<Settings>>("sync", "settings"),
   /** The reader's Gemini API key. Local, not synced: it's only ever sent to Google. */
   apiKey: stored<string>("local", "apiKey"),
+  /**
+   * Local, not synced: sync holds too little for them. `settings.ts` changes it, keeping only the
+   * newest.
+   */
+  notSlop: stored<NotSlop>("local", "notSlop"),
   /** In memory, like the checked list: it describes this browser session. */
   status: stored<ServiceStatus>("session", "status"),
   usage: stored<Usage>("local", "usage"),

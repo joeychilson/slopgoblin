@@ -1,4 +1,4 @@
-import { loadSettings } from "../core/settings.ts";
+import { loadNotSlop, loadSettings } from "../core/settings.ts";
 import { store, type SiteTheme } from "../core/storage.ts";
 import type { SiteAdapter } from "../sites/site.ts";
 import { x } from "../sites/x.ts";
@@ -19,7 +19,9 @@ if (site) {
     attributeFilter: ["style", "class"],
   });
 
-  void loadSettings().then((settings) => startFeed(site, settings));
+  void Promise.all([loadSettings(), loadNotSlop()]).then(([settings, notSlop]) =>
+    startFeed(site, settings, notSlop),
+  );
 }
 
 /** Matches our in-feed UI, and the side panel, to the site's light, dim or dark background. */

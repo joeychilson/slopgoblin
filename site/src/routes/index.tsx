@@ -41,7 +41,7 @@ function Home() {
           <LivePanel demo={demo} />
         </div>
         <p className="note stage-note">
-          Both are live. Pick how strict it is, let a post through, or peek at what it hid.
+          Both are live. Pick how strict it is, open a hidden post, or let one through.
         </p>
       </section>
 

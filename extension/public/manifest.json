@@ -32,11 +32,5 @@
     }
   ],
   "permissions": ["storage", "sidePanel"],
-  "host_permissions": ["https://generativelanguage.googleapis.com/*", "https://x.com/*"],
-  "commands": {
-    "toggle-peek": {
-      "suggested_key": { "default": "Alt+Shift+P" },
-      "description": "Peek at hidden posts"
-    }
-  }
+  "host_permissions": ["https://generativelanguage.googleapis.com/*", "https://x.com/*"]
 }

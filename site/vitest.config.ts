@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  plugins: [tanstackStart(), react(), cloudflareTest({ experimental: { newConfig: true } })],
+  plugins: [tanstackStart(), react(), cloudflareTest({ config: true })],
   resolve: { tsconfigPaths: true },
   test: {
     include: ["test/**/*.test.ts"],

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0
+
+- **Peek is gone**, with its shortcut, Alt+Shift+P. Click a hidden post's bar to see it.
+- **Hidden posts always fold into a slim bar.** The "When a post is hidden" setting is gone, so
+  if you chose Remove, hidden posts now show as bars.
+- **Posts you let through stay let through** until you've let through 1,000 newer ones, instead
+  of for 30 days. Posts you let through before updating are hidden again: let them through once
+  more from their bar.
+- **Using a bar in a tab left open while the extension updates** puts that tab back to plain X
+  until you reload it.
+- **No posts are checked again** after updating: nothing sent to Google changed.
+
 ## 0.3.3
 
 - **One Undo bar in the side panel.** After you let a post through, Undo waits at the top of the

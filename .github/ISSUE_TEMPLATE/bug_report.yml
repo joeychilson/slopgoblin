@@ -1,0 +1,41 @@
+name: Bug report
+description: Something Slop Goblin did wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: For a post that was judged wrong, use the Wrong call form instead.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: >
+        Paste any error as it was, without your API key. The popup's errors are in its console (right-click it,
+        Inspect); the service worker's are under "Inspect views" on chrome://extensions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps, and the X page you were on.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Slop Goblin's, from chrome://extensions, and Chrome's, from chrome://version.
+      placeholder: Slop Goblin 0.5.0, Chrome 143
+    validations:
+      required: true

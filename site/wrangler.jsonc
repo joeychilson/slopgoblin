@@ -1,0 +1,8 @@
+// slopgoblin.app: the files in public/, served as they are. A deploy replaces everything slopgoblin.app serves.
+{
+  "name": "slopgoblin",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "slopgoblin.app", "custom_domain": true }],
+  "workers_dev": false
+}

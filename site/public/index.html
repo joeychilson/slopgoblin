@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Slop Goblin</title>
+<meta name="description" content="A Chrome extension that hides AI slop, ragebait, clickbait and other junk from your X feed.">
+<link rel="canonical" href="https://slopgoblin.app/">
+<meta property="og:title" content="Slop Goblin">
+<meta property="og:description" content="A Chrome extension that hides AI slop, ragebait, clickbait and other junk from your X feed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://slopgoblin.app/">
+<meta property="og:image" content="https://slopgoblin.app/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A chomping pixel goblin beside the words “Eats the junk in your X feed”.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+:root {
+  --bg: #fff8ee;
+  --ink: #1d1a2e;
+  --ink-2: #48435c;
+  --muted: #6f6984;
+  --faint: #b0aabd;
+  --well: rgb(29 43 83 / .07);
+  --hover: rgb(29 43 83 / .055);
+  --navy: #1d2b53;
+  --yellow: #ffec27;
+  --dock-muted: rgb(255 248 238 / .7);
+  --menu: #fffdf8;
+  --menu-line: #1d2b53;
+  --menu-shadow: #1d2b53;
+  --gc-l: .53; --gc-c: .17;
+  /* X's own light theme, for the feed. */
+  --x-bg: #fff; --x-ink: #0f1419; --x-gray: #536471; --x-line: #eff3f4; --x-hover: rgb(15 20 25 / .03); --x-link: #1d9bf0;
+  --pix: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px));
+  --pix-top: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% 100%, 0 100%);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14131f;
+    --ink: #fff1e8;
+    --ink-2: #d6cfe0;
+    --muted: #9d96b0;
+    --faint: #625c74;
+    --well: rgb(255 255 255 / .08);
+    --hover: rgb(255 255 255 / .055);
+    --menu: #232238;
+    --menu-line: #3b3a5a;
+    --menu-shadow: #000;
+    --gc-l: .78; --gc-c: .15;
+    --x-bg: #000; --x-ink: #e7e9ea; --x-gray: #71767b; --x-line: #2f3336; --x-hover: rgb(231 233 234 / .03);
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, p, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+a { color: inherit; }
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:is(a, button):focus-visible { outline: 3px solid color-mix(in srgb, var(--navy) 60%, transparent); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { :is(a, button):focus-visible { outline-color: color-mix(in srgb, var(--yellow) 70%, transparent); } }
+.wrap { max-width: 1040px; margin-inline: auto; padding-inline: 32px; }
+.gob { display: block; image-rendering: pixelated; }
+.ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex: none; }
+
+/* The page's top is Chrome's toolbar: the extension's icon is on the right, and its popup hangs from it. */
+.toolbar .wrap { display: flex; align-items: center; gap: 18px; height: 56px; font-size: 14px; font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; letter-spacing: -.01em; }
+.toolbar .gap { flex: 1; }
+.toolbar nav a { color: var(--muted); text-decoration: none; }
+.toolbar nav a:hover { color: var(--ink); }
+.action { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; transition: background .12s ease-out; }
+.action:hover, .action[aria-expanded="true"] { background: var(--well); }
+.badge { position: absolute; right: -3px; bottom: -1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 3px; background: #ff004d; color: #fff; font: 700 11px/16px system-ui; text-align: center; font-variant-numeric: tabular-nums; }
+.badge:empty { display: none; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 72px; align-items: start; }
+.copy { padding-top: 92px; }
+h1 { font-size: clamp(42px, 6vw, 66px); line-height: 1; font-weight: 750; letter-spacing: -.04em; text-wrap: balance; }
+.lead { margin-top: 22px; max-width: 29em; font-size: 19px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.get { margin-top: 34px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; font-size: 14px; color: var(--muted); }
+.button { display: inline-block; padding: 13px 22px; background: var(--yellow); color: var(--navy); font-weight: 750; font-size: 16px; text-decoration: none; clip-path: var(--pix); transition: transform .12s ease-out; }
+.button:hover { transform: translateY(-1px); }
+.button:active { transform: translateY(1px); }
+.try { margin-top: 14px; font-size: 13.5px; color: var(--muted); text-align: center; }
+
+/* The popup, drawn to the extension's own measures. */
+.popup { position: relative; width: 360px; margin-top: 6px; overflow: hidden; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 14px 44px rgb(29 43 83 / .2); transform-origin: top right; transition: opacity .16s ease-out, transform .16s var(--ease-out); }
+@media (prefers-color-scheme: dark) { .popup { box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 14px 44px rgb(0 0 0 / .5); } }
+.popup[hidden] { display: block; opacity: 0; transform: scale(.96) translateY(-6px); pointer-events: none; visibility: hidden; transition: opacity .16s ease-out, transform .16s var(--ease-out), visibility 0s .16s; }
+html:not(.js) :is(.popup, .demo, .try) { display: none; }
+.top { display: flex; align-items: center; gap: 10px; padding: 14px 14px 6px; }
+.top h2 { font-size: 21px; line-height: 1; font-weight: 700; letter-spacing: -.02em; }
+.rows { height: 368px; overflow: auto; padding: 2px 10px 12px; scrollbar-width: thin; }
+.row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) 26px; gap: 10px; padding: 10px 6px 10px 8px; border-radius: 6px; }
+.row.open { background: var(--hover); }
+.av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 13px system-ui; color: #fff; background: oklch(.7 .1 var(--h)); }
+.nm { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grp { display: flex; gap: 6px; margin: 14px 0 2px; padding: 0 8px; color: var(--gc); font-size: 11.5px; font-weight: 700; line-height: 1.2; letter-spacing: .05em; text-transform: uppercase; }
+.grp:first-child { margin-top: 2px; }
+.grp .n { color: var(--faint); font-weight: 600; }
+.tx { font-size: 13px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.more { display: grid; place-items: center; height: 22px; color: var(--faint); border-radius: 4px; }
+.more:hover, .row.open .more { color: var(--ink); background: var(--well); }
+.more svg { fill: currentColor; }
+.menu { position: absolute; z-index: 5; right: 6px; top: 36px; min-width: 220px; max-width: calc(100% - 12px); padding: 4px; background: var(--menu); border: 2px solid var(--menu-line); border-radius: 4px; box-shadow: 4px 4px 0 var(--menu-shadow); }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 12px 0 10px; border-radius: 3px; font-size: 13.5px; font-weight: 600; text-align: left; }
+.menu.up { top: auto; bottom: calc(100% - 6px); }
+.menu span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }
+.menu .ic { color: var(--muted); }
+.empty { padding: 48px 24px; text-align: center; font-size: 14px; color: var(--muted); }
+.dock { padding: 16px 14px 14px; background: var(--navy); color: #fff8ee; clip-path: var(--pix-top); margin-top: -8px; position: relative; }
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; background: rgb(255 255 255 / .1); clip-path: var(--pix); }
+.seg .pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); background: var(--yellow); clip-path: var(--pix); transform: translateX(calc(var(--level) * 100%)); transition: transform .18s var(--ease-out); }
+.seg button { position: relative; padding: 7px 0; font-weight: 600; font-size: 13.5px; color: var(--dock-muted); transition: color .18s ease-out; }
+.seg button[aria-pressed="true"] { color: var(--navy); }
+.trade { margin-top: 9px; min-height: 1.4em; font-size: 12.5px; line-height: 1.4; color: var(--dock-muted); text-align: center; text-wrap: balance; }
+
+.chomp .gob-idle { animation: chomp-idle .5s steps(1) 1; }
+.chomp .gob-chomp { animation: chomp .5s steps(1) 1; }
+.gob-chomp { visibility: hidden; }
+.goblin { position: relative; }
+.goblin svg { position: absolute; inset: 0; }
+@keyframes chomp { 0%, 50% { visibility: visible; } 25%, 75%, 100% { visibility: hidden; } }
+@keyframes chomp-idle { 0%, 50% { visibility: hidden; } 25%, 75%, 100% { visibility: visible; } }
+
+section.beat { margin-top: 140px; }
+.beat .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 560px; column-gap: 64px; align-items: start; }
+h2.title { font-size: clamp(30px, 3.6vw, 40px); line-height: 1.08; font-weight: 750; letter-spacing: -.03em; text-wrap: balance; }
+.beat p.say { margin-top: 16px; font-size: 17px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; max-width: 26em; }
+.kinds { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 8px; }
+.kinds button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; background: var(--well); font-size: 14px; font-weight: 600; clip-path: var(--pix); transition: opacity .15s ease-out; }
+.kinds button::before { content: ""; width: 8px; height: 8px; background: var(--gc); }
+.kinds button[aria-pressed="false"] { opacity: .42; }
+.kinds-note { margin-top: 12px; font-size: 13.5px; color: var(--muted); }
+
+/* The feed, in X's own colors and measures. */
+.feed { background: var(--x-bg); color: var(--x-ink); border-radius: 16px; box-shadow: 0 0 0 1px var(--x-line), 0 14px 44px rgb(29 43 83 / .12); overflow: hidden; font-size: 15px; line-height: 20px; }
+.post { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--x-line); }
+.post:last-child { border-bottom: 0; }
+.post .av { width: 40px; height: 40px; font-size: 15px; }
+.post .who { color: var(--x-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.post .who b { color: var(--x-ink); font-weight: 700; }
+.post .tx { color: var(--x-ink); font-size: 15px; line-height: 20px; -webkit-line-clamp: unset; display: block; margin-top: 2px; }
+.post.folded { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 16px 0 26px; width: 100%; text-align: left; color: var(--x-gray); font-size: 14px; }
+.post.folded:hover { background: var(--x-hover); }
+.post.folded .av { width: 20px; height: 20px; font-size: 10px; filter: grayscale(1); opacity: .45; }
+.post.folded .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.post.folded em, .bar button.link { font-style: normal; color: var(--x-link); }
+.post.shown { grid-template-areas: "bar bar" "av body"; }
+.bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--x-gray); }
+.bar svg { width: 15px; height: 10px; fill: currentColor; }
+.bar b { color: var(--x-ink); }
+.bar button { color: var(--x-gray); }
+.bar button:hover { text-decoration: underline; }
+.bar .end { margin-left: auto; }
+
+.setup .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px; }
+.steps { margin-top: 26px; counter-reset: step; display: grid; gap: 14px; font-size: 17px; }
+.steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: baseline; counter-increment: step; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 26px; height: 26px; background: var(--navy); color: var(--yellow); font-weight: 750; font-size: 14px; clip-path: var(--pix); }
+.steps a { font-weight: 600; text-underline-offset: 3px; }
+.setup .get { margin-top: 30px; }
+.facts { display: grid; gap: 28px; padding-top: 6px; }
+.facts h3 { margin: 0 0 6px; font-size: 13px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.facts p { font-size: 16px; color: var(--ink-2); }
+.facts a { font-weight: 600; text-underline-offset: 3px; }
+
+footer { margin-top: 140px; padding-block: 28px 40px; font-size: 14px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+footer nav { display: flex; gap: 20px; margin-left: auto; }
+footer a { text-decoration: none; }
+footer a:hover { color: var(--ink); }
+footer .made a { color: var(--ink); font-weight: 600; }
+footer .fine { flex-basis: 100%; font-size: 13px; color: var(--faint); }
+
+.g-ads { --gc: oklch(var(--gc-l) var(--gc-c) 145); }
+.g-gambling { --gc: oklch(var(--gc-l) var(--gc-c) 95); }
+.g-grifts { --gc: oklch(var(--gc-l) var(--gc-c) 60); }
+.g-bait { --gc: oklch(var(--gc-l) var(--gc-c) 345); }
+.g-ragebait { --gc: oklch(var(--gc-l) var(--gc-c) 25); }
+.g-ai { --gc: oklch(var(--gc-l) var(--gc-c) 225); }
+.g-misleading { --gc: oklch(var(--gc-l) var(--gc-c) 305); }
+.g-recycled { --gc: oklch(var(--gc-l) var(--gc-c) 185); }
+.g-fakes { --gc: oklch(var(--gc-l) var(--gc-c) 265); }
+.g-nsfw { --gc: var(--muted); }
+
+@media (max-width: 960px) {
+  .hero, .beat .wrap, .setup .wrap { grid-template-columns: minmax(0, 1fr); }
+  .copy { padding-top: 48px; }
+  .hero > .aside { margin-top: 40px; }
+  .popup { margin-inline: auto; }
+  .beat .feed { margin-top: 36px; }
+  .facts { margin-top: 48px; }
+  section.beat, footer { margin-top: 96px; }
+}
+@media (max-width: 420px) {
+  .wrap { padding-inline: 18px; }
+  .popup { width: 100%; }
+  .toolbar nav { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="g-idle" viewBox="0 0 22 16"><rect x="0" y="0" width="1" height="1" fill="#1b2a12"/><rect x="21" y="0" width="1" height="1" fill="#1b2a12"/><rect x="0" y="1" width="2" height="1" fill="#1b2a12"/><rect x="20" y="1" width="2" height="1" fill="#1b2a12"/><rect x="1" y="2" width="1" height="1" fill="#1b2a12"/><rect x="2" y="2" width="1" height="1" fill="#5fb83a"/><rect x="3" y="2" width="1" height="1" fill="#1b2a12"/><rect x="8" y="2" width="6" height="1" fill="#1b2a12"/><rect x="18" y="2" width="1" height="1" fill="#1b2a12"/><rect x="19" y="2" width="1" height="1" fill="#5fb83a"/><rect x="20" y="2" width="1" height="1" fill="#1b2a12"/><rect x="1" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="3" width="1" height="1" fill="#d9707f"/><rect x="3" y="3" width="1" height="1" fill="#5fb83a"/><rect x="4" y="3" width="1" height="1" fill="#1b2a12"/><rect x="6" y="3" width="2" height="1" fill="#1b2a12"/><rect x="8" y="3" width="2" height="1" fill="#a6e872"/><rect x="10" y="3" width="4" height="1" fill="#5fb83a"/><rect x="14" y="3" width="2" height="1" fill="#1b2a12"/><rect x="17" y="3" width="1" height="1" fill="#1b2a12"/><rect x="18" y="3" width="1" height="1" fill="#5fb83a"/><rect x="19" y="3" width="1" height="1" fill="#d9707f"/><rect x="20" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="4" width="1" height="1" fill="#d9707f"/><rect x="4" y="4" width="1" height="1" fill="#5fb83a"/><rect x="5" y="4" width="1" height="1" fill="#1b2a12"/><rect x="6" y="4" width="2" height="1" fill="#5fb83a"/><rect x="8" y="4" width="1" height="1" fill="#a6e872"/><rect x="9" y="4" width="7" height="1" fill="#5fb83a"/><rect x="16" y="4" width="1" height="1" fill="#1b2a12"/><rect x="17" y="4" width="1" height="1" fill="#5fb83a"/><rect x="18" y="4" width="1" height="1" fill="#d9707f"/><rect x="19" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="5" width="1" height="1" fill="#1b2a12"/><rect x="4" y="5" width="1" height="1" fill="#d9707f"/><rect x="5" y="5" width="12" height="1" fill="#5fb83a"/><rect x="17" y="5" width="1" height="1" fill="#d9707f"/><rect x="18" y="5" width="1" height="1" fill="#1b2a12"/><rect x="4" y="6" width="1" height="1" fill="#1b2a12"/><rect x="5" y="6" width="12" height="1" fill="#5fb83a"/><rect x="17" y="6" width="1" height="1" fill="#1b2a12"/><rect x="4" y="7" width="1" height="1" fill="#1b2a12"/><rect x="5" y="7" width="1" height="1" fill="#5fb83a"/><rect x="6" y="7" width="3" height="1" fill="#1b2a12"/><rect x="9" y="7" width="4" height="1" fill="#5fb83a"/><rect x="13" y="7" width="3" height="1" fill="#1b2a12"/><rect x="16" y="7" width="1" height="1" fill="#5fb83a"/><rect x="17" y="7" width="1" height="1" fill="#1b2a12"/><rect x="4" y="8" width="1" height="1" fill="#1b2a12"/><rect x="5" y="8" width="1" height="1" fill="#5fb83a"/><rect x="6" y="8" width="3" height="1" fill="#fff3b0"/><rect x="9" y="8" width="1" height="1" fill="#1b2a12"/><rect x="10" y="8" width="2" height="1" fill="#5fb83a"/><rect x="12" y="8" width="1" height="1" fill="#1b2a12"/><rect x="13" y="8" width="3" height="1" fill="#fff3b0"/><rect x="16" y="8" width="1" height="1" fill="#5fb83a"/><rect x="17" y="8" width="1" height="1" fill="#1b2a12"/><rect x="4" y="9" width="1" height="1" fill="#1b2a12"/><rect x="5" y="9" width="1" height="1" fill="#5fb83a"/><rect x="6" y="9" width="2" height="1" fill="#fff3b0"/><rect x="8" y="9" width="1" height="1" fill="#1b1b1b"/><rect x="9" y="9" width="4" height="1" fill="#5fb83a"/><rect x="13" y="9" width="2" height="1" fill="#fff3b0"/><rect x="15" y="9" width="1" height="1" fill="#1b1b1b"/><rect x="16" y="9" width="1" height="1" fill="#5fb83a"/><rect x="17" y="9" width="1" height="1" fill="#1b2a12"/><rect x="4" y="10" width="1" height="1" fill="#1b2a12"/><rect x="5" y="10" width="1" height="1" fill="#5fb83a"/><rect x="6" y="10" width="2" height="1" fill="#fff3b0"/><rect x="8" y="10" width="1" height="1" fill="#1b1b1b"/><rect x="9" y="10" width="4" height="1" fill="#5fb83a"/><rect x="13" y="10" width="2" height="1" fill="#fff3b0"/><rect x="15" y="10" width="1" height="1" fill="#1b1b1b"/><rect x="16" y="10" width="1" height="1" fill="#5fb83a"/><rect x="17" y="10" width="1" height="1" fill="#1b2a12"/><rect x="4" y="11" width="1" height="1" fill="#1b2a12"/><rect x="5" y="11" width="1" height="1" fill="#3f8a28"/><rect x="6" y="11" width="10" height="1" fill="#5fb83a"/><rect x="16" y="11" width="1" height="1" fill="#3f8a28"/><rect x="17" y="11" width="1" height="1" fill="#1b2a12"/><rect x="4" y="12" width="1" height="1" fill="#1b2a12"/><rect x="5" y="12" width="1" height="1" fill="#3f8a28"/><rect x="6" y="12" width="10" height="1" fill="#5a1626"/><rect x="16" y="12" width="1" height="1" fill="#3f8a28"/><rect x="17" y="12" width="1" height="1" fill="#1b2a12"/><rect x="4" y="13" width="1" height="1" fill="#1b2a12"/><rect x="5" y="13" width="1" height="1" fill="#3f8a28"/><rect x="6" y="13" width="1" height="1" fill="#5a1626"/><rect x="7" y="13" width="1" height="1" fill="#fffaf0"/><rect x="8" y="13" width="1" height="1" fill="#5a1626"/><rect x="9" y="13" width="1" height="1" fill="#fffaf0"/><rect x="10" y="13" width="2" height="1" fill="#5a1626"/><rect x="12" y="13" width="1" height="1" fill="#fffaf0"/><rect x="13" y="13" width="1" height="1" fill="#5a1626"/><rect x="14" y="13" width="1" height="1" fill="#fffaf0"/><rect x="15" y="13" width="1" height="1" fill="#5a1626"/><rect x="16" y="13" width="1" height="1" fill="#3f8a28"/><rect x="17" y="13" width="1" height="1" fill="#1b2a12"/><rect x="5" y="14" width="1" height="1" fill="#1b2a12"/><rect x="6" y="14" width="1" height="1" fill="#3f8a28"/><rect x="7" y="14" width="6" height="1" fill="#5fb83a"/><rect x="13" y="14" width="1" height="1" fill="#fffaf0"/><rect x="14" y="14" width="1" height="1" fill="#5fb83a"/><rect x="15" y="14" width="1" height="1" fill="#3f8a28"/><rect x="16" y="14" width="1" height="1" fill="#1b2a12"/><rect x="6" y="15" width="10" height="1" fill="#1b2a12"/></symbol><symbol id="g-chomp" viewBox="0 0 22 16"><rect x="0" y="0" width="1" height="1" fill="#1b2a12"/><rect x="21" y="0" width="1" height="1" fill="#1b2a12"/><rect x="0" y="1" width="2" height="1" fill="#1b2a12"/><rect x="20" y="1" width="2" height="1" fill="#1b2a12"/><rect x="1" y="2" width="1" height="1" fill="#1b2a12"/><rect x="2" y="2" width="1" height="1" fill="#5fb83a"/><rect x="3" y="2" width="1" height="1" fill="#1b2a12"/><rect x="8" y="2" width="6" height="1" fill="#1b2a12"/><rect x="18" y="2" width="1" height="1" fill="#1b2a12"/><rect x="19" y="2" width="1" height="1" fill="#5fb83a"/><rect x="20" y="2" width="1" height="1" fill="#1b2a12"/><rect x="1" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="3" width="1" height="1" fill="#d9707f"/><rect x="3" y="3" width="1" height="1" fill="#5fb83a"/><rect x="4" y="3" width="1" height="1" fill="#1b2a12"/><rect x="6" y="3" width="2" height="1" fill="#1b2a12"/><rect x="8" y="3" width="2" height="1" fill="#a6e872"/><rect x="10" y="3" width="4" height="1" fill="#5fb83a"/><rect x="14" y="3" width="2" height="1" fill="#1b2a12"/><rect x="17" y="3" width="1" height="1" fill="#1b2a12"/><rect x="18" y="3" width="1" height="1" fill="#5fb83a"/><rect x="19" y="3" width="1" height="1" fill="#d9707f"/><rect x="20" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="4" width="1" height="1" fill="#d9707f"/><rect x="4" y="4" width="1" height="1" fill="#5fb83a"/><rect x="5" y="4" width="1" height="1" fill="#1b2a12"/><rect x="6" y="4" width="2" height="1" fill="#5fb83a"/><rect x="8" y="4" width="1" height="1" fill="#a6e872"/><rect x="9" y="4" width="7" height="1" fill="#5fb83a"/><rect x="16" y="4" width="1" height="1" fill="#1b2a12"/><rect x="17" y="4" width="1" height="1" fill="#5fb83a"/><rect x="18" y="4" width="1" height="1" fill="#d9707f"/><rect x="19" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="5" width="1" height="1" fill="#1b2a12"/><rect x="4" y="5" width="1" height="1" fill="#d9707f"/><rect x="5" y="5" width="12" height="1" fill="#5fb83a"/><rect x="17" y="5" width="1" height="1" fill="#d9707f"/><rect x="18" y="5" width="1" height="1" fill="#1b2a12"/><rect x="4" y="6" width="1" height="1" fill="#1b2a12"/><rect x="5" y="6" width="12" height="1" fill="#5fb83a"/><rect x="17" y="6" width="1" height="1" fill="#1b2a12"/><rect x="4" y="7" width="1" height="1" fill="#1b2a12"/><rect x="5" y="7" width="2" height="1" fill="#5fb83a"/><rect x="7" y="7" width="1" height="1" fill="#1b2a12"/><rect x="8" y="7" width="6" height="1" fill="#5fb83a"/><rect x="14" y="7" width="1" height="1" fill="#1b2a12"/><rect x="15" y="7" width="2" height="1" fill="#5fb83a"/><rect x="17" y="7" width="1" height="1" fill="#1b2a12"/><rect x="4" y="8" width="1" height="1" fill="#1b2a12"/><rect x="5" y="8" width="1" height="1" fill="#5fb83a"/><rect x="6" y="8" width="1" height="1" fill="#1b2a12"/><rect x="7" y="8" width="1" height="1" fill="#5fb83a"/><rect x="8" y="8" width="1" height="1" fill="#1b2a12"/><rect x="9" y="8" width="4" height="1" fill="#5fb83a"/><rect x="13" y="8" width="1" height="1" fill="#1b2a12"/><rect x="14" y="8" width="1" height="1" fill="#5fb83a"/><rect x="15" y="8" width="1" height="1" fill="#1b2a12"/><rect x="16" y="8" width="1" height="1" fill="#5fb83a"/><rect x="17" y="8" width="1" height="1" fill="#1b2a12"/><rect x="4" y="9" width="1" height="1" fill="#1b2a12"/><rect x="5" y="9" width="12" height="1" fill="#5fb83a"/><rect x="17" y="9" width="1" height="1" fill="#1b2a12"/><rect x="4" y="10" width="1" height="1" fill="#1b2a12"/><rect x="5" y="10" width="1" height="1" fill="#3f8a28"/><rect x="6" y="10" width="1" height="1" fill="#fffaf0"/><rect x="7" y="10" width="1" height="1" fill="#5a1626"/><rect x="8" y="10" width="1" height="1" fill="#fffaf0"/><rect x="9" y="10" width="1" height="1" fill="#5a1626"/><rect x="10" y="10" width="2" height="1" fill="#fffaf0"/><rect x="12" y="10" width="1" height="1" fill="#5a1626"/><rect x="13" y="10" width="1" height="1" fill="#fffaf0"/><rect x="14" y="10" width="1" height="1" fill="#5a1626"/><rect x="15" y="10" width="1" height="1" fill="#fffaf0"/><rect x="16" y="10" width="1" height="1" fill="#3f8a28"/><rect x="17" y="10" width="1" height="1" fill="#1b2a12"/><rect x="4" y="11" width="1" height="1" fill="#1b2a12"/><rect x="5" y="11" width="1" height="1" fill="#3f8a28"/><rect x="6" y="11" width="10" height="1" fill="#5a1626"/><rect x="16" y="11" width="1" height="1" fill="#3f8a28"/><rect x="17" y="11" width="1" height="1" fill="#1b2a12"/><rect x="4" y="12" width="1" height="1" fill="#1b2a12"/><rect x="5" y="12" width="1" height="1" fill="#3f8a28"/><rect x="6" y="12" width="10" height="1" fill="#5a1626"/><rect x="16" y="12" width="1" height="1" fill="#3f8a28"/><rect x="17" y="12" width="1" height="1" fill="#1b2a12"/><rect x="4" y="13" width="1" height="1" fill="#1b2a12"/><rect x="5" y="13" width="1" height="1" fill="#3f8a28"/><rect x="6" y="13" width="1" height="1" fill="#5a1626"/><rect x="7" y="13" width="1" height="1" fill="#fffaf0"/><rect x="8" y="13" width="1" height="1" fill="#5a1626"/><rect x="9" y="13" width="1" height="1" fill="#fffaf0"/><rect x="10" y="13" width="2" height="1" fill="#5a1626"/><rect x="12" y="13" width="1" height="1" fill="#fffaf0"/><rect x="13" y="13" width="1" height="1" fill="#5a1626"/><rect x="14" y="13" width="1" height="1" fill="#fffaf0"/><rect x="15" y="13" width="1" height="1" fill="#5a1626"/><rect x="16" y="13" width="1" height="1" fill="#3f8a28"/><rect x="17" y="13" width="1" height="1" fill="#1b2a12"/><rect x="5" y="14" width="1" height="1" fill="#1b2a12"/><rect x="6" y="14" width="1" height="1" fill="#3f8a28"/><rect x="7" y="14" width="8" height="1" fill="#5fb83a"/><rect x="15" y="14" width="1" height="1" fill="#3f8a28"/><rect x="16" y="14" width="1" height="1" fill="#1b2a12"/><rect x="6" y="15" width="10" height="1" fill="#1b2a12"/></symbol><symbol id="g-tiny" viewBox="0 0 16 11"><rect x="0" y="0" width="1" height="1" fill="#1b2a12"/><rect x="15" y="0" width="1" height="1" fill="#1b2a12"/><rect x="0" y="1" width="2" height="1" fill="#1b2a12"/><rect x="14" y="1" width="2" height="1" fill="#1b2a12"/><rect x="1" y="2" width="1" height="1" fill="#1b2a12"/><rect x="2" y="2" width="1" height="1" fill="#5fb83a"/><rect x="3" y="2" width="1" height="1" fill="#1b2a12"/><rect x="6" y="2" width="4" height="1" fill="#1b2a12"/><rect x="12" y="2" width="1" height="1" fill="#1b2a12"/><rect x="13" y="2" width="1" height="1" fill="#5fb83a"/><rect x="14" y="2" width="1" height="1" fill="#1b2a12"/><rect x="1" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="3" width="1" height="1" fill="#d9707f"/><rect x="3" y="3" width="1" height="1" fill="#5fb83a"/><rect x="4" y="3" width="2" height="1" fill="#1b2a12"/><rect x="6" y="3" width="1" height="1" fill="#a6e872"/><rect x="7" y="3" width="3" height="1" fill="#5fb83a"/><rect x="10" y="3" width="2" height="1" fill="#1b2a12"/><rect x="12" y="3" width="1" height="1" fill="#5fb83a"/><rect x="13" y="3" width="1" height="1" fill="#d9707f"/><rect x="14" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="4" width="1" height="1" fill="#d9707f"/><rect x="4" y="4" width="8" height="1" fill="#5fb83a"/><rect x="12" y="4" width="1" height="1" fill="#d9707f"/><rect x="13" y="4" width="1" height="1" fill="#1b2a12"/><rect x="2" y="5" width="1" height="1" fill="#1b2a12"/><rect x="3" y="5" width="1" height="1" fill="#5fb83a"/><rect x="4" y="5" width="3" height="1" fill="#1b2a12"/><rect x="7" y="5" width="2" height="1" fill="#5fb83a"/><rect x="9" y="5" width="3" height="1" fill="#1b2a12"/><rect x="12" y="5" width="1" height="1" fill="#5fb83a"/><rect x="13" y="5" width="1" height="1" fill="#1b2a12"/><rect x="2" y="6" width="1" height="1" fill="#1b2a12"/><rect x="3" y="6" width="1" height="1" fill="#5fb83a"/><rect x="4" y="6" width="2" height="1" fill="#fff3b0"/><rect x="6" y="6" width="1" height="1" fill="#1b2a12"/><rect x="7" y="6" width="2" height="1" fill="#5fb83a"/><rect x="9" y="6" width="1" height="1" fill="#1b2a12"/><rect x="10" y="6" width="1" height="1" fill="#fff3b0"/><rect x="11" y="6" width="1" height="1" fill="#1b1b1b"/><rect x="12" y="6" width="1" height="1" fill="#5fb83a"/><rect x="13" y="6" width="1" height="1" fill="#1b2a12"/><rect x="2" y="7" width="1" height="1" fill="#1b2a12"/><rect x="3" y="7" width="1" height="1" fill="#3f8a28"/><rect x="4" y="7" width="8" height="1" fill="#5fb83a"/><rect x="12" y="7" width="1" height="1" fill="#3f8a28"/><rect x="13" y="7" width="1" height="1" fill="#1b2a12"/><rect x="2" y="8" width="1" height="1" fill="#1b2a12"/><rect x="3" y="8" width="1" height="1" fill="#3f8a28"/><rect x="4" y="8" width="1" height="1" fill="#5a1626"/><rect x="5" y="8" width="1" height="1" fill="#fffaf0"/><rect x="6" y="8" width="1" height="1" fill="#5a1626"/><rect x="7" y="8" width="2" height="1" fill="#fffaf0"/><rect x="9" y="8" width="1" height="1" fill="#5a1626"/><rect x="10" y="8" width="1" height="1" fill="#fffaf0"/><rect x="11" y="8" width="1" height="1" fill="#5a1626"/><rect x="12" y="8" width="1" height="1" fill="#3f8a28"/><rect x="13" y="8" width="1" height="1" fill="#1b2a12"/><rect x="3" y="9" width="1" height="1" fill="#1b2a12"/><rect x="4" y="9" width="1" height="1" fill="#3f8a28"/><rect x="5" y="9" width="6" height="1" fill="#5fb83a"/><rect x="11" y="9" width="1" height="1" fill="#3f8a28"/><rect x="12" y="9" width="1" height="1" fill="#1b2a12"/><rect x="4" y="10" width="8" height="1" fill="#1b2a12"/></symbol><symbol id="g-mark" viewBox="0 0 16 14"><rect x="0" y="0" width="1" height="1" fill="#1b2a12"/><rect x="15" y="0" width="1" height="1" fill="#1b2a12"/><rect x="0" y="1" width="2" height="1" fill="#1b2a12"/><rect x="14" y="1" width="2" height="1" fill="#1b2a12"/><rect x="1" y="2" width="1" height="1" fill="#1b2a12"/><rect x="2" y="2" width="1" height="1" fill="#5fb83a"/><rect x="3" y="2" width="1" height="1" fill="#1b2a12"/><rect x="6" y="2" width="4" height="1" fill="#1b2a12"/><rect x="12" y="2" width="1" height="1" fill="#1b2a12"/><rect x="13" y="2" width="1" height="1" fill="#5fb83a"/><rect x="14" y="2" width="1" height="1" fill="#1b2a12"/><rect x="1" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="3" width="1" height="1" fill="#d9707f"/><rect x="3" y="3" width="1" height="1" fill="#5fb83a"/><rect x="4" y="3" width="2" height="1" fill="#1b2a12"/><rect x="6" y="3" width="1" height="1" fill="#a6e872"/><rect x="7" y="3" width="3" height="1" fill="#5fb83a"/><rect x="10" y="3" width="2" height="1" fill="#1b2a12"/><rect x="12" y="3" width="1" height="1" fill="#5fb83a"/><rect x="13" y="3" width="1" height="1" fill="#d9707f"/><rect x="14" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="4" width="1" height="1" fill="#d9707f"/><rect x="4" y="4" width="8" height="1" fill="#5fb83a"/><rect x="12" y="4" width="1" height="1" fill="#d9707f"/><rect x="13" y="4" width="1" height="1" fill="#1b2a12"/><rect x="2" y="5" width="1" height="1" fill="#1b2a12"/><rect x="3" y="5" width="10" height="1" fill="#5fb83a"/><rect x="13" y="5" width="1" height="1" fill="#1b2a12"/><rect x="2" y="6" width="1" height="1" fill="#1b2a12"/><rect x="3" y="6" width="1" height="1" fill="#5fb83a"/><rect x="4" y="6" width="3" height="1" fill="#1b2a12"/><rect x="7" y="6" width="2" height="1" fill="#5fb83a"/><rect x="9" y="6" width="3" height="1" fill="#1b2a12"/><rect x="12" y="6" width="1" height="1" fill="#5fb83a"/><rect x="13" y="6" width="1" height="1" fill="#1b2a12"/><rect x="2" y="7" width="1" height="1" fill="#1b2a12"/><rect x="3" y="7" width="1" height="1" fill="#5fb83a"/><rect x="4" y="7" width="2" height="1" fill="#fff3b0"/><rect x="6" y="7" width="1" height="1" fill="#1b2a12"/><rect x="7" y="7" width="2" height="1" fill="#5fb83a"/><rect x="9" y="7" width="1" height="1" fill="#1b2a12"/><rect x="10" y="7" width="2" height="1" fill="#fff3b0"/><rect x="12" y="7" width="1" height="1" fill="#5fb83a"/><rect x="13" y="7" width="1" height="1" fill="#1b2a12"/><rect x="2" y="8" width="1" height="1" fill="#1b2a12"/><rect x="3" y="8" width="1" height="1" fill="#5fb83a"/><rect x="4" y="8" width="1" height="1" fill="#fff3b0"/><rect x="5" y="8" width="1" height="1" fill="#1b1b1b"/><rect x="6" y="8" width="1" height="1" fill="#1b2a12"/><rect x="7" y="8" width="2" height="1" fill="#5fb83a"/><rect x="9" y="8" width="1" height="1" fill="#1b2a12"/><rect x="10" y="8" width="1" height="1" fill="#fff3b0"/><rect x="11" y="8" width="1" height="1" fill="#1b1b1b"/><rect x="12" y="8" width="1" height="1" fill="#5fb83a"/><rect x="13" y="8" width="1" height="1" fill="#1b2a12"/><rect x="2" y="9" width="1" height="1" fill="#1b2a12"/><rect x="3" y="9" width="1" height="1" fill="#3f8a28"/><rect x="4" y="9" width="8" height="1" fill="#5fb83a"/><rect x="12" y="9" width="1" height="1" fill="#3f8a28"/><rect x="13" y="9" width="1" height="1" fill="#1b2a12"/><rect x="2" y="10" width="1" height="1" fill="#1b2a12"/><rect x="3" y="10" width="1" height="1" fill="#3f8a28"/><rect x="4" y="10" width="1" height="1" fill="#5a1626"/><rect x="5" y="10" width="1" height="1" fill="#fffaf0"/><rect x="6" y="10" width="1" height="1" fill="#5a1626"/><rect x="7" y="10" width="2" height="1" fill="#fffaf0"/><rect x="9" y="10" width="1" height="1" fill="#5a1626"/><rect x="10" y="10" width="1" height="1" fill="#fffaf0"/><rect x="11" y="10" width="1" height="1" fill="#5a1626"/><rect x="12" y="10" width="1" height="1" fill="#3f8a28"/><rect x="13" y="10" width="1" height="1" fill="#1b2a12"/><rect x="2" y="11" width="1" height="1" fill="#1b2a12"/><rect x="3" y="11" width="1" height="1" fill="#3f8a28"/><rect x="4" y="11" width="8" height="1" fill="#5a1626"/><rect x="12" y="11" width="1" height="1" fill="#3f8a28"/><rect x="13" y="11" width="1" height="1" fill="#1b2a12"/><rect x="3" y="12" width="1" height="1" fill="#1b2a12"/><rect x="4" y="12" width="1" height="1" fill="#3f8a28"/><rect x="5" y="12" width="6" height="1" fill="#5fb83a"/><rect x="11" y="12" width="1" height="1" fill="#3f8a28"/><rect x="12" y="12" width="1" height="1" fill="#1b2a12"/><rect x="4" y="13" width="8" height="1" fill="#1b2a12"/></symbol></svg>
+<header class="toolbar">
+  <div class="wrap">
+    <a class="brand" href="/"><svg class="gob" width="33" height="24" viewBox="0 0 22 16"><use href="#g-idle"/></svg>Slop Goblin</a>
+    <span class="gap"></span>
+    <nav><a href="https://github.com/joeychilson/slopgoblin">Source</a></nav>
+    <button class="action" id="action" aria-expanded="true" aria-controls="popup" aria-label="Slop Goblin">
+      <span class="goblin" style="width:16px;height:14px"><svg class="gob gob-idle" width="16" height="14" viewBox="0 0 16 14"><use href="#g-mark"/></svg></span>
+      <b class="badge" id="badge"></b>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div class="copy">
+      <h1>Eats the junk in your X feed.</h1>
+      <p class="lead">A Chrome extension that hides AI slop, ragebait, clickbait and other junk as you scroll X. Google’s Gemini judges each post, with your own key.</p>
+      <div class="get">
+        <a class="button" href="https://chromewebstore.google.com/detail/slop-goblin/chfckcjkfehffpammliepgeehalndggk">Add to Chrome</a>
+        <span>Free and open source. Works with a free Gemini key.</span>
+      </div>
+    </div>
+    <div class="aside">
+      <div class="popup" id="popup">
+        <div class="top">
+          <span class="goblin" id="goblin" style="width:44px;height:32px">
+            <svg class="gob gob-idle" width="44" height="32" viewBox="0 0 22 16"><use href="#g-idle"/></svg>
+            <svg class="gob gob-chomp" width="44" height="32" viewBox="0 0 22 16"><use href="#g-chomp"/></svg>
+          </span>
+          <h2>Hidden lately</h2>
+        </div>
+        <ul class="rows" id="rows"></ul>
+        <div class="dock">
+          <div class="seg" id="levels" role="group" aria-label="Strictness" style="--level:1">
+            <span class="pill"></span>
+            <button data-level="relaxed">Relaxed</button>
+            <button data-level="balanced">Balanced</button>
+            <button data-level="strict">Strict</button>
+          </div>
+          <p class="trade" id="trade"></p>
+        </div>
+      </div>
+      <p class="try">This one works. Try a strictness, or open a row’s menu.</p>
+    </div>
+  </div>
+
+  <section class="beat">
+    <div class="wrap">
+      <div>
+        <h2 class="title">Junk folds into one line.</h2>
+        <p class="say">A hidden post shrinks to a slim bar that says why. Click it to read the post anyway, tell the goblin it got one wrong, or always show whoever wrote it.</p>
+        <p class="say">Ten kinds of junk, each with a switch. Turn off the ones you don’t mind.</p>
+        <div class="kinds demo" id="kinds"></div>
+        <p class="kinds-note demo">Your own posts and people you follow are never touched.</p>
+      </div>
+      <div class="feed demo" id="feed"></div>
+    </div>
+  </section>
+
+  <section class="beat setup">
+    <div class="wrap">
+      <div>
+        <h2 class="title">Set up in a minute.</h2>
+        <ol class="steps">
+          <li><span>Add Slop Goblin to Chrome.</span></li>
+          <li><span>Get a Gemini API key from <a href="https://aistudio.google.com/apikey">Google AI Studio</a>.</span></li>
+          <li><span>Click the goblin in Chrome’s toolbar, paste the key, and scroll X.</span></li>
+        </ol>
+        <div class="get">
+          <a class="button" href="https://chromewebstore.google.com/detail/slop-goblin/chfckcjkfehffpammliepgeehalndggk">Add to Chrome</a>
+          <span>Needs Chrome 125 or later.</span>
+        </div>
+      </div>
+      <div class="facts">
+        <div>
+          <h3>What it sends</h3>
+          <p>Posts you scroll past go to Google to be judged, with your key, and nowhere else. Your own posts, people you follow and ads are never sent. On a free key, Google may use what it receives to improve its products. <a href="https://github.com/joeychilson/slopgoblin/blob/main/PRIVACY.md">Privacy policy</a></p>
+        </div>
+        <div>
+          <h3>What it costs</h3>
+          <p>Nothing with a free key, though its per-minute limit slows checking on a fast scroll. A paid key costs about 19¢ per 1,000 posts.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="made">Made by <a href="https://joeychilson.com">Joey Chilson</a></span>
+    <nav>
+      <a href="https://github.com/joeychilson/slopgoblin">Source</a>
+      <a href="https://github.com/joeychilson/slopgoblin/blob/main/PRIVACY.md">Privacy policy</a>
+      <a href="https://github.com/joeychilson/slopgoblin/blob/main/LICENSE">License</a>
+    </nav>
+    <p class="fine">Not made by, or connected to, X or Google.</p>
+  </div>
+</footer>
+
+<script>
+// The popup, the feed and the switches are one demo, with the extension's own cuts and wording.
+// Every account in it is made up.
+const CUTS = { relaxed: 0.654, balanced: 0.518, strict: 0.409 };
+const TRADE = {
+  relaxed: 'Hides 78% of junk and 1 in 100 real posts.',
+  balanced: 'Hides 85% of junk and 3 in 100 real posts.',
+  strict: 'Hides 92% of junk and 7 in 100 real posts.',
+};
+const KINDS = { ads: 'Ads', gambling: 'Gambling', grifts: 'Grifts', bait: 'Bait', ragebait: 'Ragebait', ai: 'AI slop', misleading: 'Misleading', recycled: 'Recycled', fakes: 'Fakes', nsfw: 'NSFW' };
+const POSTS = [
+  { id: 1, name: 'Daily Outrage', handle: 'dailyoutrage', hue: 18, group: 'ragebait', label: 'Ragebait', p: 0.93, text: 'Gen Z really thinks showing up to work is optional now. Unbelievable.' },
+  { id: 2, name: 'Priya Natarajan', handle: 'priyabuilds', hue: 300, p: 0.04, text: 'Finally finished the bookshelf. Took three weekends and one trip to urgent care, but it’s level.' },
+  { id: 3, name: 'Moon Calls 🚀', handle: 'mooncalls', hue: 140, group: 'grifts', label: 'Crypto shilling', p: 0.97, text: 'This gem is about to 100x. Presale closes tonight, DM me before it’s too late.' },
+  { id: 4, name: 'Clip Vault', handle: 'clipvault', hue: 200, group: 'bait', label: 'Clickbait', p: 0.46, text: 'I didn’t know this 😱😱 wait for the end' },
+  { id: 5, name: 'Metro Desk', handle: 'metrodesk', hue: 240, p: 0.08, text: 'Line 4 trains are running every 12 minutes this weekend while crews replace track north of Elm St.' },
+  { id: 6, name: 'Northwind Bank', handle: 'northwindbank', hue: 215, group: 'ads', label: 'Paid promotion', sure: true, text: 'Banking that keeps up with you. Open an account in minutes.' },
+  { id: 7, name: 'Tyler | AI Growth', handle: 'tylergrowth', hue: 260, group: 'ai', label: 'AI-written', p: 0.58, text: 'AI won’t replace you. A person using AI will. Here are 10 tools that will make you unstoppable 🧵' },
+  { id: 8, name: 'Poll Farm', handle: 'pollfarm', hue: 30, group: 'bait', label: 'Engagement bait', p: 0.74, text: 'Which one are you? Reply below and I’ll follow back 👇' },
+];
+const state = { level: 'balanced', off: new Set(), open: new Set(), let: new Set(), trusted: new Set(), menu: 0 };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const lower = (s) => (/^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
+const ICON = {
+  eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  trust: 'M15 19.5c0-3-2.7-5.5-6-5.5s-6 2.5-6 5.5M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6M16 11h6',
+};
+const icon = (d) => `<svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const avatar = (p) => `<span class="av" style="--h:${p.hue}">${p.name[0]}</span>`;
+
+// The extension's rule: hidden when the post's kind is switched on and its score is over the cut.
+function verdict(p) {
+  if (!p.group || state.off.has(p.group) || state.let.has(p.id) || state.trusted.has(p.handle)) return;
+  if (p.sure) return { reason: p.label, quiet: true };
+  if (p.p <= CUTS[state.level]) return;
+  const possibly = p.p <= CUTS.balanced;
+  return { reason: possibly ? `Possibly ${lower(p.label)}` : p.label, quiet: possibly };
+}
+
+function render() {
+  const hidden = POSTS.filter((p) => verdict(p));
+  const before = Number($('badge').textContent || 0);
+  $('badge').textContent = hidden.length || '';
+  if (hidden.length > before) chomp();
+  $('levels').style.setProperty('--level', Object.keys(CUTS).indexOf(state.level));
+  for (const b of $('levels').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.level === state.level);
+  $('trade').textContent = TRADE[state.level];
+  // Grouped like the popup: each group under its name, in the settings' order.
+  const groups = Object.keys(KINDS).map((g) => [g, hidden.filter((p) => p.group === g)]).filter(([, posts]) => posts.length);
+  $('rows').innerHTML = hidden.length
+    ? groups.map(([g, posts]) => `<li class="grp g-${g}"><span>${KINDS[g]}</span><span class="n">${posts.length}</span></li>` + posts.map((p) => {
+        const open = state.menu === p.id;
+        const items = [['eye', 'show', 'Show in feed']];
+        if (!p.sure) items.push(['check', 'let', `Not ${lower(p.label)}`], ['trust', 'trust', `Always show ${p.name}`]);
+        const menu = open ? `<div class="menu" role="menu">${items.map(([i, act, t]) => `<button role="menuitem" data-act="${act}" data-id="${p.id}">${icon(ICON[i])}<span>${esc(t)}</span></button>`).join('')}</div>` : '';
+        return `<li class="row${open ? ' open' : ''}">${avatar(p)}<div><div class="nm">${esc(p.name)}</div><div class="tx">${esc(p.text)}</div></div><button class="more" data-menu="${p.id}" aria-label="Actions" aria-expanded="${open}"><svg width="16" height="4" viewBox="0 0 16 4"><rect width="4" height="4"/><rect x="6" width="4" height="4"/><rect x="12" width="4" height="4"/></svg></button>${menu}</li>`;
+      }).join('')).join('')
+    : '<li class="empty">Nothing hidden at this strictness.</li>';
+  // Near the bottom of the list, a menu opens upward rather than under the dock.
+  const menu = $('rows').querySelector('.menu');
+  if (menu && menu.getBoundingClientRect().bottom > $('rows').getBoundingClientRect().bottom) menu.classList.add('up');
+  $('kinds').innerHTML = Object.entries(KINDS).map(([g, name]) => `<button class="g-${g}" data-kind="${g}" aria-pressed="${!state.off.has(g)}">${name}</button>`).join('');
+  $('feed').innerHTML = POSTS.map((p) => {
+    const v = verdict(p);
+    const post = `${avatar(p)}<div><div class="who"><b>${esc(p.name)}</b> @${p.handle} · 2h</div><div class="tx">${esc(p.text)}</div></div>`;
+    if (v && !state.open.has(p.id)) return `<button class="post folded" data-open="${p.id}">${avatar(p)}<span class="lbl">${esc(v.reason)} from ${esc(p.name)}</span><em>Show</em></button>`;
+    if (v) {
+      const argue = p.sure ? '' : `<button data-act="let" data-id="${p.id}">Not ${esc(lower(p.label))}</button><button data-act="trust" data-id="${p.id}">Always show ${esc(p.name)}</button>`;
+      return `<div class="post shown"><div class="bar"><svg viewBox="0 0 16 11"><use href="#g-tiny"/></svg><b>${esc(v.reason)}</b>${argue}<button class="link end" data-fold="${p.id}">Hide</button></div>${post}</div>`;
+    }
+    if (state.let.has(p.id)) return `<div class="post shown"><div class="bar">This post won’t be hidden again<button class="link end" data-undo="${p.id}">Undo</button></div>${post}</div>`;
+    return `<div class="post">${post}</div>`;
+  }).join('');
+}
+
+function chomp() {
+  for (const g of [$('goblin')]) {
+    g.classList.remove('chomp');
+    void g.offsetWidth;
+    g.classList.add('chomp');
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  const d = t?.dataset ?? {};
+  if (t === $('action')) {
+    $('popup').hidden = !$('popup').hidden;
+    t.setAttribute('aria-expanded', !$('popup').hidden);
+    return;
+  }
+  state.menu = d.menu && state.menu !== Number(d.menu) ? Number(d.menu) : 0;
+  const post = POSTS.find((p) => p.id === Number(d.id ?? d.open ?? d.fold ?? d.undo));
+  if (d.level) state.level = d.level;
+  else if (d.kind) state.off.has(d.kind) ? state.off.delete(d.kind) : state.off.add(d.kind);
+  else if (d.open) state.open.add(post.id);
+  else if (d.fold) state.open.delete(post.id);
+  else if (d.undo) state.let.delete(post.id);
+  else if (d.act === 'show') { state.open.add(post.id); document.querySelector('.feed').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (d.act === 'let') state.let.add(post.id);
+  else if (d.act === 'trust') state.trusted.add(post.handle);
+  render();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.menu) { state.menu = 0; render(); } });
+render();
+</script>
+</body>
+</html>

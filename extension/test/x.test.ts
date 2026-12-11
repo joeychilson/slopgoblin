@@ -1,0 +1,137 @@
+// X's GraphQL, read into posts. The fixtures are synthetic, in X's shapes, with made-up accounts.
+// The eval's cached answers depend on these rules, byte for byte.
+
+import { describe, expect, test } from "bun:test";
+import { buildInput, type Post } from "../src/filter";
+import { readFollow, readPosts, wanted } from "../src/x";
+
+const load = async (name: string) => Bun.file(`${import.meta.dir}/fixtures/${name}`).text();
+const home = new Map(readPosts(await load("home.json")).map((p) => [p.id, p]));
+const thread = new Map(readPosts(await load("thread.json")).map((p) => [p.id, p]));
+const get = (posts: Map<string, Post>, id: string) => {
+  const p = posts.get(id);
+  if (!p) throw new Error(`no post ${id}`);
+  return p;
+};
+
+test("the filter spec's @metrodesk example gives exactly its input", async () => {
+  const want = JSON.parse(await load("metrodesk-input.json"));
+  expect(buildInput(get(home, "2001"))).toEqual(want);
+  expect(JSON.stringify(buildInput(get(home, "2001")))).toBe(JSON.stringify(want));
+});
+
+describe("tweets", () => {
+  test("every tweet is read, wrapped or not; reposts and cursors aren't posts", () => {
+    expect([...home.keys()]).toEqual(["2001", "2002", "2003", "2004", "2006", "2007", "2008", "2009", "2010"]);
+  });
+
+  test("a TweetWithVisibilityResults post reads as its tweet", () => {
+    const p = get(home, "2001");
+    expect(p.author).toMatchObject({ handle: "metrodesk", followers: 182_000, following: 410, posts: 51_234, blue: true, verifiedType: "Business", professional: "Business" });
+    expect(p.media).toEqual([{ kind: "video", image: "https://pbs.twimg.com/amplify_video_thumb/1/img/abc.jpg", seconds: 42, creditedTo: "cityhall" }]);
+    expect(p.counts).toEqual({ views: 2_400_000, likes: 3_100, replies: 220, reposts: 540, quotes: 61 });
+  });
+});
+
+describe("text", () => {
+  test("a long post reads its note's text and entities; media links are removed using legacy.entities", () => {
+    expect(get(home, "2003").text).toBe("Why bridges hum in the wind, a thread of sorts. The full write-up is at https://bridges.example/hum and the sound files at https://sounds.example/bridges");
+  });
+
+  test("a short post's links are expanded and its media link removed", () => {
+    expect(get(home, "2001").text).toBe("BREAKING: The city council approved the new tram line tonight. Construction starts in March.");
+  });
+});
+
+describe("cards and notes", () => {
+  test("a link card: title, description, and the vanity URL as its domain", () => {
+    expect(get(home, "2003").card).toEqual({ title: "Why bridges hum", description: "Wind, cables and resonance.", domain: "bridges.example" });
+  });
+
+  test("a poll card lists its choices", () => {
+    expect(get(home, "2004").card).toEqual({ poll: ["Tea", "Coffee", "Neither"] });
+  });
+
+  test("a community note", () => {
+    expect(get(home, "2009").note).toEqual({ text: "The photo is from 2019, not last week." });
+  });
+});
+
+describe("promoted and reposts", () => {
+  test("a repost becomes its original, by the reposter, and inherits the repost's promoted entry", () => {
+    const p = get(home, "2004");
+    expect(p.author.handle).toBe("poll_place");
+    expect(p.repostedBy?.handle).toBe("relay_desk");
+    expect(p.promoted).toBe(true);
+  });
+
+  test("an entry marked by promotedMetadata", () => {
+    expect(get(home, "2010").promoted).toBe(true);
+    expect(get(home, "2009").promoted).toBe(false);
+  });
+});
+
+describe("quotes and parents, one level deep", () => {
+  test("a quote by quoted_status_result", () => {
+    const q = get(home, "2001").quote;
+    expect(q?.id).toBe("2002");
+    expect(q?.author).toMatchObject({ handle: "cityhall", followers: 90_000, verifiedType: "Government" });
+  });
+
+  test("a quote by quotedRefResult, found elsewhere in the response, without its own quote", () => {
+    const q = get(home, "2006").quote;
+    expect(q?.id).toBe("2007");
+    expect(q?.text).toBe("Adding to my own claim.");
+    expect(q?.quote).toBeUndefined();
+    expect(get(home, "2007").quote?.id).toBe("2008");
+  });
+
+  test("a parent in the same response, without its own parent", () => {
+    const p = get(thread, "3002");
+    expect(p.replyTo?.handle).toBe("orbit_watch");
+    expect(p.replyTo?.post?.id).toBe("3001");
+    expect(p.replyTo?.post?.replyTo).toBeUndefined();
+  });
+
+  test("a parent not in the response leaves only the handle", () => {
+    expect(get(thread, "3003").replyTo).toEqual({ handle: "someone_else" });
+  });
+});
+
+describe("counts", () => {
+  test("missing account counts stay unknown", () => {
+    const a = get(home, "2009").author;
+    expect("followers" in a || "following" in a || "posts" in a).toBe(false);
+    expect(buildInput(get(home, "2009"))[0]).toMatchObject({ text: expect.stringContaining("Author: Quiet Corner (@quiet_corner).\n") });
+  });
+
+  test("missing post counts and views are 0, and Reach is left out", () => {
+    const p = get(home, "2009");
+    expect(p.counts).toEqual({ views: 0, likes: 0, replies: 0, reposts: 0, quotes: 0 });
+    expect(JSON.stringify(buildInput(p))).not.toContain("Reach:");
+  });
+});
+
+describe("intake", () => {
+  test("GraphQL is read, except direct messages", () => {
+    expect(wanted("https://x.com/i/api/graphql/abc123/HomeTimeline?variables=%7B%7D")).toBe(true);
+    expect(wanted("https://x.com/i/api/graphql/abc123/TweetDetail")).toBe(true);
+    for (const op of ["DmInbox", "DMMessageListQuery", "ChatConversation", "InboxTimeline", "dm_conversation"]) {
+      expect(wanted(`https://x.com/i/api/graphql/abc123/${op}`)).toBe(false);
+    }
+    expect(wanted("https://x.com/i/api/1.1/dm/inbox_initial_state.json")).toBe(false);
+    expect(wanted("https://api.x.com/graphql/abc/HomeTimeline")).toBe(false);
+  });
+
+  test("follow and unfollow responses", () => {
+    expect(readFollow("https://x.com/i/api/1.1/friendships/create.json", '{"screen_name":"Tea_Lover"}')).toEqual({ handle: "Tea_Lover", following: true });
+    expect(readFollow("https://x.com/i/api/1.1/friendships/destroy.json", '{"screen_name":"tea_lover"}')).toEqual({ handle: "tea_lover", following: false });
+    expect(readFollow("https://x.com/i/api/1.1/friendships/create.json", "not json")).toBeUndefined();
+  });
+
+  test("anything else reads as no posts, without throwing", () => {
+    for (const body of ["", "null", "5", '"text"', "[]", "[null]", "{", '{"data":{"user":{"result":{"__typename":"User"}}}}', '{"legacy":{},"rest_id":5}']) {
+      expect(readPosts(body)).toEqual([]);
+    }
+  });
+});

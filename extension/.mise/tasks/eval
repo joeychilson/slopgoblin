@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Score the filter on the labeled posts (--dry: count requests only; --misses: list the mistakes)"
+set -euo pipefail
+bun install --frozen-lockfile --silent
+bun eval/run.ts "$@"

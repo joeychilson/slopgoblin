@@ -1,0 +1,331 @@
+{
+  "data": {
+    "threaded_conversation_with_injections_v2": {
+      "instructions": [
+        {
+          "type": "TimelineAddEntries",
+          "entries": [
+            {
+              "entryId": "tweet-3001",
+              "sortIndex": "1999000000000000000",
+              "content": {
+                "entryType": "TimelineTimelineItem",
+                "__typename": "TimelineTimelineItem",
+                "itemContent": {
+                  "itemType": "TimelineTweet",
+                  "__typename": "TimelineTweet",
+                  "tweet_results": {
+                    "result": {
+                      "__typename": "Tweet",
+                      "rest_id": "3001",
+                      "core": {
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "id": "VXNlcjoxMDEw",
+                            "rest_id": "1010",
+                            "affiliates_highlighted_label": {},
+                            "avatar": {
+                              "image_url": "https://pbs.twimg.com/profile_images/1010/a_normal.jpg"
+                            },
+                            "core": {
+                              "name": "Orbit Watch",
+                              "screen_name": "orbit_watch"
+                            },
+                            "dm_permissions": {
+                              "can_dm": false
+                            },
+                            "is_blue_verified": false,
+                            "location": {
+                              "location": ""
+                            },
+                            "privacy": {
+                              "protected": false
+                            },
+                            "relationship_perspectives": {
+                              "following": false
+                            },
+                            "verification": {
+                              "verified": false
+                            },
+                            "relationship_counts": {
+                              "followers": 6000,
+                              "following": 100
+                            },
+                            "tweet_counts": {
+                              "tweets": 2000
+                            }
+                          }
+                        }
+                      },
+                      "unmention_data": {},
+                      "edit_control": {
+                        "edit_tweet_ids": [
+                          "3001"
+                        ],
+                        "editable_until_msecs": "1765389329000",
+                        "is_edit_eligible": true,
+                        "edits_remaining": "5"
+                      },
+                      "is_translatable": false,
+                      "views": {
+                        "state": "EnabledWithCount"
+                      },
+                      "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                      "legacy": {
+                        "bookmark_count": 0,
+                        "bookmarked": false,
+                        "conversation_id_str": "3001",
+                        "display_text_range": [
+                          0,
+                          44
+                        ],
+                        "entities": {
+                          "hashtags": [],
+                          "symbols": [],
+                          "timestamps": [],
+                          "urls": [],
+                          "user_mentions": []
+                        },
+                        "favorited": false,
+                        "is_quote_status": false,
+                        "lang": "en",
+                        "retweeted": false,
+                        "user_id_str": "1010",
+                        "id_str": "3001",
+                        "created_at": "Thu Dec 10 10:00:00 +0000 2026",
+                        "full_text": "A second photo from the launch, as promised.",
+                        "in_reply_to_status_id_str": "3000",
+                        "in_reply_to_screen_name": "orbit_watch",
+                        "in_reply_to_user_id_str": "1010",
+                        "favorite_count": 400,
+                        "reply_count": 30,
+                        "retweet_count": 50,
+                        "quote_count": 5
+                      }
+                    }
+                  },
+                  "tweetDisplayType": "Tweet"
+                }
+              }
+            },
+            {
+              "entryId": "conversationthread-3002",
+              "sortIndex": "2",
+              "content": {
+                "entryType": "TimelineTimelineModule",
+                "__typename": "TimelineTimelineModule",
+                "items": [
+                  {
+                    "entryId": "conversationthread-3002-tweet-3002",
+                    "item": {
+                      "itemContent": {
+                        "itemType": "TimelineTweet",
+                        "__typename": "TimelineTweet",
+                        "tweet_results": {
+                          "result": {
+                            "__typename": "Tweet",
+                            "rest_id": "3002",
+                            "core": {
+                              "user_results": {
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjoxMDEx",
+                                  "rest_id": "1011",
+                                  "affiliates_highlighted_label": {},
+                                  "avatar": {
+                                    "image_url": "https://pbs.twimg.com/profile_images/1011/a_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Reply Corner",
+                                    "screen_name": "reply_corner_77"
+                                  },
+                                  "dm_permissions": {
+                                    "can_dm": false
+                                  },
+                                  "is_blue_verified": false,
+                                  "location": {
+                                    "location": ""
+                                  },
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "relationship_perspectives": {
+                                    "following": false
+                                  },
+                                  "verification": {
+                                    "verified": false
+                                  },
+                                  "relationship_counts": {
+                                    "followers": 3,
+                                    "following": 900
+                                  },
+                                  "tweet_counts": {
+                                    "tweets": 12000
+                                  }
+                                }
+                              }
+                            },
+                            "unmention_data": {},
+                            "edit_control": {
+                              "edit_tweet_ids": [
+                                "3002"
+                              ],
+                              "editable_until_msecs": "1765389329000",
+                              "is_edit_eligible": true,
+                              "edits_remaining": "5"
+                            },
+                            "is_translatable": false,
+                            "views": {
+                              "state": "EnabledWithCount"
+                            },
+                            "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                            "legacy": {
+                              "bookmark_count": 0,
+                              "bookmarked": false,
+                              "conversation_id_str": "3000",
+                              "display_text_range": [
+                                0,
+                                48
+                              ],
+                              "entities": {
+                                "hashtags": [],
+                                "symbols": [],
+                                "timestamps": [],
+                                "urls": [],
+                                "user_mentions": []
+                              },
+                              "favorited": false,
+                              "is_quote_status": false,
+                              "lang": "en",
+                              "retweeted": false,
+                              "user_id_str": "1011",
+                              "id_str": "3002",
+                              "created_at": "Thu Dec 10 10:05:00 +0000 2026",
+                              "full_text": "@orbit_watch Amazing! Check my profile for more.",
+                              "in_reply_to_status_id_str": "3001",
+                              "in_reply_to_screen_name": "orbit_watch",
+                              "in_reply_to_user_id_str": "1010",
+                              "favorite_count": 0,
+                              "reply_count": 0,
+                              "retweet_count": 0,
+                              "quote_count": 0
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "entryId": "conversationthread-3002-tweet-3003",
+                    "item": {
+                      "itemContent": {
+                        "itemType": "TimelineTweet",
+                        "__typename": "TimelineTweet",
+                        "tweet_results": {
+                          "result": {
+                            "__typename": "Tweet",
+                            "rest_id": "3003",
+                            "core": {
+                              "user_results": {
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjoxMDEx",
+                                  "rest_id": "1011",
+                                  "affiliates_highlighted_label": {},
+                                  "avatar": {
+                                    "image_url": "https://pbs.twimg.com/profile_images/1011/a_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Reply Corner",
+                                    "screen_name": "reply_corner_77"
+                                  },
+                                  "dm_permissions": {
+                                    "can_dm": false
+                                  },
+                                  "is_blue_verified": false,
+                                  "location": {
+                                    "location": ""
+                                  },
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "relationship_perspectives": {
+                                    "following": false
+                                  },
+                                  "verification": {
+                                    "verified": false
+                                  },
+                                  "relationship_counts": {
+                                    "followers": 3,
+                                    "following": 900
+                                  },
+                                  "tweet_counts": {
+                                    "tweets": 12000
+                                  }
+                                }
+                              }
+                            },
+                            "unmention_data": {},
+                            "edit_control": {
+                              "edit_tweet_ids": [
+                                "3003"
+                              ],
+                              "editable_until_msecs": "1765389329000",
+                              "is_edit_eligible": true,
+                              "edits_remaining": "5"
+                            },
+                            "is_translatable": false,
+                            "views": {
+                              "state": "EnabledWithCount"
+                            },
+                            "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                            "legacy": {
+                              "bookmark_count": 0,
+                              "bookmarked": false,
+                              "conversation_id_str": "3000",
+                              "display_text_range": [
+                                0,
+                                23
+                              ],
+                              "entities": {
+                                "hashtags": [],
+                                "symbols": [],
+                                "timestamps": [],
+                                "urls": [],
+                                "user_mentions": []
+                              },
+                              "favorited": false,
+                              "is_quote_status": false,
+                              "lang": "en",
+                              "retweeted": false,
+                              "user_id_str": "1011",
+                              "id_str": "3003",
+                              "created_at": "Thu Dec 10 10:06:00 +0000 2026",
+                              "full_text": "@orbit_watch Same here.",
+                              "in_reply_to_status_id_str": "2990",
+                              "in_reply_to_screen_name": "someone_else",
+                              "favorite_count": 0,
+                              "reply_count": 0,
+                              "retweet_count": 0,
+                              "quote_count": 0
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "displayType": "VerticalConversation"
+              }
+            }
+          ]
+        },
+        {
+          "type": "TimelineTerminateTimeline",
+          "direction": "Top"
+        }
+      ]
+    }
+  }
+}

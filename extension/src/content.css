@@ -1,0 +1,193 @@
+/* The bar in X's feed, in X's own grays. A folded cell shows only the bar. */
+
+[data-sg="folded"] > :not(.sg-bar) {
+  display: none !important;
+}
+
+:root {
+  --sg-fg: #536471;
+  --sg-strong: #0f1419;
+  --sg-line: #eff3f4;
+  --sg-hover: rgb(15 20 25 / 0.03);
+  --sg-link: #1d9bf0;
+}
+
+:root[data-sg-theme="dim"] {
+  --sg-fg: #8b98a5;
+  --sg-strong: #f7f9f9;
+  --sg-line: #38444d;
+  --sg-hover: rgb(255 255 255 / 0.03);
+}
+
+:root[data-sg-theme="dark"] {
+  --sg-fg: #71767b;
+  --sg-strong: #e7e9ea;
+  --sg-line: #2f3336;
+  --sg-hover: rgb(255 255 255 / 0.03);
+}
+
+.sg-bar {
+  container-type: inline-size;
+  color: var(--sg-fg);
+  font: 400 13px/16px TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  animation: sg-in 160ms ease-out;
+}
+
+.sg-bar button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sg-bar b {
+  color: var(--sg-strong);
+  font-weight: 700;
+}
+
+/* Lined up with X's 40px avatar column and 16px side padding. */
+.sg-col {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+}
+
+.sg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px !important;
+  border-bottom: 1px solid var(--sg-line) !important;
+  text-align: start;
+  transition: background-color 160ms ease-out;
+}
+
+.sg-row:hover {
+  background-color: var(--sg-hover) !important;
+}
+
+.sg-face {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.sg-avatar {
+  object-fit: cover;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.sg-initial {
+  display: grid;
+  place-items: center;
+  background: var(--sg-line);
+  color: var(--sg-fg);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sg-eye {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.sg-what,
+.sg-words {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sg-what {
+  flex: 1;
+}
+
+.sg-link {
+  flex: none;
+  color: var(--sg-link) !important;
+}
+
+.sg-bar button:hover .sg-link,
+.sg-bar .sg-link:hover,
+.sg-quiet:hover {
+  text-decoration: underline;
+}
+
+.sg-bar button:focus-visible {
+  outline: 2px solid var(--sg-link);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.sg-row:focus-visible {
+  outline-offset: -2px !important;
+}
+
+/* Open: the reason above the post, its links, and Hide where Show was. */
+.sg-line {
+  display: grid;
+  grid-template-columns: 40px auto 1fr auto;
+  grid-template-areas: "col words links act";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 10px 16px 0;
+}
+
+/* The goblin's mark, one pixel per pixel. */
+.sg-glyph {
+  width: 16px;
+  height: 11px;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+
+.sg-words {
+  grid-area: words;
+}
+
+.sg-links {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: links;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.sg-line > .sg-link {
+  grid-area: act;
+}
+
+@container (max-width: 559px) {
+  .sg-line {
+    grid-template-columns: 40px 1fr auto;
+    grid-template-areas: "col words act" ". links links";
+  }
+}
+
+@keyframes sg-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-bar,
+  .sg-row {
+    animation: none;
+    transition: none;
+  }
+}

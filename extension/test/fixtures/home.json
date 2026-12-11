@@ -1,0 +1,1220 @@
+{
+  "data": {
+    "home": {
+      "home_timeline_urt": {
+        "instructions": [
+          {
+            "type": "TimelineAddEntries",
+            "entries": [
+              {
+                "entryId": "tweet-2001",
+                "sortIndex": "1999000000000000000",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "__typename": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "TweetWithVisibilityResults",
+                        "tweet": {
+                          "rest_id": "2001",
+                          "core": {
+                            "user_results": {
+                              "result": {
+                                "__typename": "User",
+                                "id": "VXNlcjoxMDAx",
+                                "rest_id": "1001",
+                                "affiliates_highlighted_label": {},
+                                "avatar": {
+                                  "image_url": "https://pbs.twimg.com/profile_images/1001/a_normal.jpg"
+                                },
+                                "core": {
+                                  "name": "Metro Desk",
+                                  "screen_name": "metrodesk",
+                                  "created_at": "Sat Mar 01 14:35:29 +0000 2014"
+                                },
+                                "dm_permissions": {
+                                  "can_dm": false
+                                },
+                                "is_blue_verified": true,
+                                "location": {
+                                  "location": ""
+                                },
+                                "privacy": {
+                                  "protected": false
+                                },
+                                "relationship_perspectives": {
+                                  "following": false
+                                },
+                                "verification": {
+                                  "verified": true,
+                                  "verified_type": "Business"
+                                },
+                                "profile_bio": {
+                                  "description": "Local news, all day."
+                                },
+                                "professional": {
+                                  "rest_id": "1",
+                                  "professional_type": "Business",
+                                  "category": [
+                                    {
+                                      "id": 580,
+                                      "name": "Media & News",
+                                      "icon_name": "IconBriefcaseStroke"
+                                    }
+                                  ]
+                                },
+                                "relationship_counts": {
+                                  "followers": 182000,
+                                  "following": 410
+                                },
+                                "tweet_counts": {
+                                  "tweets": 51234
+                                },
+                                "website": {
+                                  "url": "https://metrodesk.example"
+                                }
+                              }
+                            }
+                          },
+                          "unmention_data": {},
+                          "edit_control": {
+                            "edit_tweet_ids": [
+                              "2001"
+                            ],
+                            "editable_until_msecs": "1765389329000",
+                            "is_edit_eligible": true,
+                            "edits_remaining": "5"
+                          },
+                          "is_translatable": false,
+                          "views": {
+                            "count": "2400000",
+                            "state": "EnabledWithCount"
+                          },
+                          "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                          "legacy": {
+                            "bookmark_count": 0,
+                            "bookmarked": false,
+                            "conversation_id_str": "2001",
+                            "display_text_range": [
+                              0,
+                              113
+                            ],
+                            "entities": {
+                              "hashtags": [],
+                              "symbols": [],
+                              "timestamps": [],
+                              "urls": [],
+                              "user_mentions": [],
+                              "media": [
+                                {
+                                  "url": "https://t.co/tramvid",
+                                  "expanded_url": "https://x.com/metrodesk/status/2001/video/1",
+                                  "type": "video",
+                                  "media_url_https": "https://pbs.twimg.com/amplify_video_thumb/1/img/abc.jpg"
+                                }
+                              ]
+                            },
+                            "favorited": false,
+                            "is_quote_status": true,
+                            "lang": "en",
+                            "retweeted": false,
+                            "user_id_str": "1001",
+                            "id_str": "2001",
+                            "created_at": "Thu Dec 10 17:35:29 +0000 2026",
+                            "full_text": "BREAKING: The city council approved the new tram line tonight. Construction starts in March. https://t.co/tramvid",
+                            "quoted_status_id_str": "2002",
+                            "extended_entities": {
+                              "media": [
+                                {
+                                  "type": "video",
+                                  "url": "https://t.co/tramvid",
+                                  "media_url_https": "https://pbs.twimg.com/amplify_video_thumb/1/img/abc.jpg",
+                                  "video_info": {
+                                    "aspect_ratio": [
+                                      16,
+                                      9
+                                    ],
+                                    "duration_millis": 42042,
+                                    "variants": []
+                                  },
+                                  "source_user_results": {
+                                    "result": {
+                                      "__typename": "User",
+                                      "rest_id": "1002",
+                                      "core": {
+                                        "screen_name": "cityhall",
+                                        "name": "City Hall"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "favorite_count": 3100,
+                            "reply_count": 220,
+                            "retweet_count": 540,
+                            "quote_count": 61
+                          },
+                          "quoted_status_result": {
+                            "result": {
+                              "__typename": "Tweet",
+                              "rest_id": "2002",
+                              "core": {
+                                "user_results": {
+                                  "result": {
+                                    "__typename": "User",
+                                    "id": "VXNlcjoxMDAy",
+                                    "rest_id": "1002",
+                                    "affiliates_highlighted_label": {},
+                                    "avatar": {
+                                      "image_url": "https://pbs.twimg.com/profile_images/1002/a_normal.jpg"
+                                    },
+                                    "core": {
+                                      "name": "City Hall",
+                                      "screen_name": "cityhall"
+                                    },
+                                    "dm_permissions": {
+                                      "can_dm": false
+                                    },
+                                    "is_blue_verified": false,
+                                    "location": {
+                                      "location": ""
+                                    },
+                                    "privacy": {
+                                      "protected": false
+                                    },
+                                    "relationship_perspectives": {
+                                      "following": false
+                                    },
+                                    "verification": {
+                                      "verified": true,
+                                      "verified_type": "Government"
+                                    },
+                                    "relationship_counts": {
+                                      "followers": 90000
+                                    }
+                                  }
+                                }
+                              },
+                              "unmention_data": {},
+                              "edit_control": {
+                                "edit_tweet_ids": [
+                                  "2002"
+                                ],
+                                "editable_until_msecs": "1765389329000",
+                                "is_edit_eligible": true,
+                                "edits_remaining": "5"
+                              },
+                              "is_translatable": false,
+                              "views": {
+                                "count": "51000",
+                                "state": "EnabledWithCount"
+                              },
+                              "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                              "legacy": {
+                                "bookmark_count": 0,
+                                "bookmarked": false,
+                                "conversation_id_str": "2002",
+                                "display_text_range": [
+                                  0,
+                                  39
+                                ],
+                                "entities": {
+                                  "hashtags": [],
+                                  "symbols": [],
+                                  "timestamps": [],
+                                  "urls": [],
+                                  "user_mentions": []
+                                },
+                                "favorited": false,
+                                "is_quote_status": false,
+                                "lang": "en",
+                                "retweeted": false,
+                                "user_id_str": "1002",
+                                "id_str": "2002",
+                                "created_at": "Thu Dec 10 12:00:00 +0000 2026",
+                                "full_text": "Final vote on the tram line is tonight.",
+                                "favorite_count": 800,
+                                "reply_count": 40,
+                                "retweet_count": 120,
+                                "quote_count": 9
+                              }
+                            }
+                          }
+                        },
+                        "limitedActionResults": {
+                          "limited_actions": [
+                            {
+                              "action": "Reply",
+                              "prompt": {
+                                "__typename": "CtaLimitedActionPrompt"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "tweetDisplayType": "Tweet"
+                  }
+                }
+              },
+              {
+                "entryId": "tweet-2003",
+                "sortIndex": "1999000000000000000",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "__typename": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "2003",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjoxMDAz",
+                              "rest_id": "1003",
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/1003/a_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Longform Lab",
+                                "screen_name": "longform_lab",
+                                "created_at": "Mon Jan 04 09:00:00 +0000 2021"
+                              },
+                              "dm_permissions": {
+                                "can_dm": false
+                              },
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": ""
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "relationship_perspectives": {
+                                "following": false
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "relationship_counts": {
+                                "followers": 1200,
+                                "following": 300
+                              },
+                              "tweet_counts": {
+                                "tweets": 900
+                              }
+                            }
+                          }
+                        },
+                        "unmention_data": {},
+                        "edit_control": {
+                          "edit_tweet_ids": [
+                            "2003"
+                          ],
+                          "editable_until_msecs": "1765389329000",
+                          "is_edit_eligible": true,
+                          "edits_remaining": "5"
+                        },
+                        "is_translatable": false,
+                        "views": {
+                          "count": "8800",
+                          "state": "EnabledWithCount"
+                        },
+                        "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                        "legacy": {
+                          "bookmark_count": 0,
+                          "bookmarked": false,
+                          "conversation_id_str": "2003",
+                          "display_text_range": [
+                            0,
+                            80
+                          ],
+                          "entities": {
+                            "hashtags": [],
+                            "symbols": [],
+                            "timestamps": [],
+                            "user_mentions": [],
+                            "urls": [
+                              {
+                                "url": "https://t.co/short1",
+                                "expanded_url": "https://bridges.example/hum-short",
+                                "display_url": "bridges.example/hum-short"
+                              }
+                            ],
+                            "media": [
+                              {
+                                "url": "https://t.co/pic1",
+                                "expanded_url": "https://x.com/longform_lab/status/2003/photo/1",
+                                "type": "photo",
+                                "media_url_https": "https://pbs.twimg.com/media/Bridge1.png"
+                              }
+                            ]
+                          },
+                          "favorited": false,
+                          "is_quote_status": false,
+                          "lang": "en",
+                          "retweeted": false,
+                          "user_id_str": "1003",
+                          "id_str": "2003",
+                          "created_at": "Wed Dec 09 08:00:00 +0000 2026",
+                          "full_text": "Why bridges hum in the wind, a thread of sorts. Start here https://t.co/short1 …",
+                          "extended_entities": {
+                            "media": [
+                              {
+                                "type": "photo",
+                                "url": "https://t.co/pic1",
+                                "media_url_https": "https://pbs.twimg.com/media/Bridge1.png"
+                              }
+                            ]
+                          },
+                          "favorite_count": 45,
+                          "reply_count": 3,
+                          "retweet_count": 7,
+                          "quote_count": 1
+                        },
+                        "note_tweet": {
+                          "is_expandable": true,
+                          "note_tweet_results": {
+                            "result": {
+                              "id": "Tm90ZVR3ZWV0OjE=",
+                              "text": "Why bridges hum in the wind, a thread of sorts. The full write-up is at https://t.co/long1 and the sound files at https://t.co/long2 https://t.co/pic1",
+                              "entity_set": {
+                                "hashtags": [],
+                                "symbols": [],
+                                "user_mentions": [],
+                                "urls": [
+                                  {
+                                    "url": "https://t.co/long1",
+                                    "expanded_url": "https://bridges.example/hum",
+                                    "display_url": "bridges.example/hum"
+                                  },
+                                  {
+                                    "url": "https://t.co/long2",
+                                    "expanded_url": "https://sounds.example/bridges",
+                                    "display_url": "sounds.example/bridges"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "card": {
+                          "rest_id": "https://t.co/long1",
+                          "legacy": {
+                            "name": "summary_large_image",
+                            "url": "https://t.co/long1",
+                            "binding_values": [
+                              {
+                                "key": "title",
+                                "value": {
+                                  "type": "STRING",
+                                  "string_value": "Why bridges hum"
+                                }
+                              },
+                              {
+                                "key": "description",
+                                "value": {
+                                  "type": "STRING",
+                                  "string_value": "Wind, cables and resonance."
+                                }
+                              },
+                              {
+                                "key": "vanity_url",
+                                "value": {
+                                  "type": "STRING",
+                                  "string_value": "bridges.example"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image",
+                                "value": {
+                                  "type": "IMAGE",
+                                  "image_value": {
+                                    "url": "https://pbs.twimg.com/card_img/1/a.jpg",
+                                    "width": 100,
+                                    "height": 100
+                                  }
+                                }
+                              },
+                              {
+                                "key": "card_url",
+                                "value": {
+                                  "type": "STRING"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "tweetDisplayType": "Tweet"
+                  }
+                }
+              },
+              {
+                "entryId": "promoted-tweet-2005-a1b2c3",
+                "sortIndex": "1999000000000000000",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "__typename": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "2005",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjoxMDA1",
+                              "rest_id": "1005",
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/1005/a_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Relay Desk",
+                                "screen_name": "relay_desk"
+                              },
+                              "dm_permissions": {
+                                "can_dm": false
+                              },
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": ""
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "relationship_perspectives": {
+                                "following": false
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "relationship_counts": {
+                                "followers": 77,
+                                "following": 77
+                              },
+                              "tweet_counts": {
+                                "tweets": 7
+                              }
+                            }
+                          }
+                        },
+                        "unmention_data": {},
+                        "edit_control": {
+                          "edit_tweet_ids": [
+                            "2005"
+                          ],
+                          "editable_until_msecs": "1765389329000",
+                          "is_edit_eligible": true,
+                          "edits_remaining": "5"
+                        },
+                        "is_translatable": false,
+                        "views": {
+                          "state": "EnabledWithCount"
+                        },
+                        "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                        "legacy": {
+                          "bookmark_count": 0,
+                          "bookmarked": false,
+                          "conversation_id_str": "2005",
+                          "display_text_range": [
+                            0,
+                            30
+                          ],
+                          "entities": {
+                            "hashtags": [],
+                            "symbols": [],
+                            "timestamps": [],
+                            "urls": [],
+                            "user_mentions": []
+                          },
+                          "favorited": false,
+                          "is_quote_status": false,
+                          "lang": "en",
+                          "retweeted": false,
+                          "user_id_str": "1005",
+                          "id_str": "2005",
+                          "created_at": "Wed Dec 09 10:00:00 +0000 2026",
+                          "full_text": "RT @poll_place: Tea or coffee?",
+                          "retweeted_status_result": {
+                            "result": {
+                              "__typename": "Tweet",
+                              "rest_id": "2004",
+                              "core": {
+                                "user_results": {
+                                  "result": {
+                                    "__typename": "User",
+                                    "id": "VXNlcjoxMDA0",
+                                    "rest_id": "1004",
+                                    "affiliates_highlighted_label": {},
+                                    "avatar": {
+                                      "image_url": "https://pbs.twimg.com/profile_images/1004/a_normal.jpg"
+                                    },
+                                    "core": {
+                                      "name": "Poll Place",
+                                      "screen_name": "poll_place"
+                                    },
+                                    "dm_permissions": {
+                                      "can_dm": false
+                                    },
+                                    "is_blue_verified": false,
+                                    "location": {
+                                      "location": ""
+                                    },
+                                    "privacy": {
+                                      "protected": false
+                                    },
+                                    "relationship_perspectives": {
+                                      "following": false
+                                    },
+                                    "verification": {
+                                      "verified": false
+                                    },
+                                    "relationship_counts": {
+                                      "followers": 5000,
+                                      "following": 10
+                                    },
+                                    "tweet_counts": {
+                                      "tweets": 40
+                                    }
+                                  }
+                                }
+                              },
+                              "unmention_data": {},
+                              "edit_control": {
+                                "edit_tweet_ids": [
+                                  "2004"
+                                ],
+                                "editable_until_msecs": "1765389329000",
+                                "is_edit_eligible": true,
+                                "edits_remaining": "5"
+                              },
+                              "is_translatable": false,
+                              "views": {
+                                "state": "EnabledWithCount"
+                              },
+                              "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                              "legacy": {
+                                "bookmark_count": 0,
+                                "bookmarked": false,
+                                "conversation_id_str": "2004",
+                                "display_text_range": [
+                                  0,
+                                  14
+                                ],
+                                "entities": {
+                                  "hashtags": [],
+                                  "symbols": [],
+                                  "timestamps": [],
+                                  "urls": [],
+                                  "user_mentions": []
+                                },
+                                "favorited": false,
+                                "is_quote_status": false,
+                                "lang": "en",
+                                "retweeted": false,
+                                "user_id_str": "1004",
+                                "id_str": "2004",
+                                "created_at": "Tue Dec 08 20:00:00 +0000 2026",
+                                "full_text": "Tea or coffee?",
+                                "favorite_count": 10,
+                                "reply_count": 2,
+                                "retweet_count": 1,
+                                "quote_count": 0
+                              },
+                              "card": {
+                                "rest_id": "card://2004",
+                                "legacy": {
+                                  "name": "poll3choice_text_only",
+                                  "binding_values": [
+                                    {
+                                      "key": "choice1_label",
+                                      "value": {
+                                        "type": "STRING",
+                                        "string_value": "Tea"
+                                      }
+                                    },
+                                    {
+                                      "key": "choice2_label",
+                                      "value": {
+                                        "type": "STRING",
+                                        "string_value": "Coffee"
+                                      }
+                                    },
+                                    {
+                                      "key": "choice3_label",
+                                      "value": {
+                                        "type": "STRING",
+                                        "string_value": "Neither"
+                                      }
+                                    },
+                                    {
+                                      "key": "counts_are_final",
+                                      "value": {
+                                        "type": "BOOLEAN",
+                                        "boolean_value": false
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "favorite_count": 0,
+                          "reply_count": 0,
+                          "retweet_count": 1,
+                          "quote_count": 0
+                        }
+                      }
+                    },
+                    "tweetDisplayType": "Tweet"
+                  }
+                }
+              },
+              {
+                "entryId": "tweet-2006",
+                "sortIndex": "1999000000000000000",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "__typename": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "2006",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjoxMDA2",
+                              "rest_id": "1006",
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/1006/a_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Second Take",
+                                "screen_name": "second_take"
+                              },
+                              "dm_permissions": {
+                                "can_dm": false
+                              },
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": ""
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "relationship_perspectives": {
+                                "following": false
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "relationship_counts": {
+                                "followers": 300,
+                                "following": 200
+                              },
+                              "tweet_counts": {
+                                "tweets": 1500
+                              }
+                            }
+                          }
+                        },
+                        "unmention_data": {},
+                        "edit_control": {
+                          "edit_tweet_ids": [
+                            "2006"
+                          ],
+                          "editable_until_msecs": "1765389329000",
+                          "is_edit_eligible": true,
+                          "edits_remaining": "5"
+                        },
+                        "is_translatable": false,
+                        "views": {
+                          "state": "EnabledWithCount"
+                        },
+                        "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                        "legacy": {
+                          "bookmark_count": 0,
+                          "bookmarked": false,
+                          "conversation_id_str": "2006",
+                          "display_text_range": [
+                            0,
+                            24
+                          ],
+                          "entities": {
+                            "hashtags": [],
+                            "symbols": [],
+                            "timestamps": [],
+                            "urls": [],
+                            "user_mentions": []
+                          },
+                          "favorited": false,
+                          "is_quote_status": true,
+                          "lang": "en",
+                          "retweeted": false,
+                          "user_id_str": "1006",
+                          "id_str": "2006",
+                          "created_at": "Mon Dec 07 12:00:00 +0000 2026",
+                          "full_text": "Not sure about this one.",
+                          "quoted_status_id_str": "2007",
+                          "favorite_count": 5,
+                          "reply_count": 1,
+                          "retweet_count": 0,
+                          "quote_count": 0
+                        },
+                        "quotedRefResult": {
+                          "result": {
+                            "__typename": "Tweet",
+                            "rest_id": "2007"
+                          }
+                        }
+                      }
+                    },
+                    "tweetDisplayType": "Tweet"
+                  }
+                }
+              },
+              {
+                "entryId": "tweet-2007",
+                "sortIndex": "1999000000000000000",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "__typename": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "2007",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjoxMDA3",
+                              "rest_id": "1007",
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/1007/a_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Third Voice",
+                                "screen_name": "third_voice"
+                              },
+                              "dm_permissions": {
+                                "can_dm": false
+                              },
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": ""
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "relationship_perspectives": {
+                                "following": false
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "relationship_counts": {
+                                "followers": 20,
+                                "following": 40
+                              },
+                              "tweet_counts": {
+                                "tweets": 60
+                              }
+                            }
+                          }
+                        },
+                        "unmention_data": {},
+                        "edit_control": {
+                          "edit_tweet_ids": [
+                            "2007"
+                          ],
+                          "editable_until_msecs": "1765389329000",
+                          "is_edit_eligible": true,
+                          "edits_remaining": "5"
+                        },
+                        "is_translatable": false,
+                        "views": {
+                          "state": "EnabledWithCount"
+                        },
+                        "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                        "legacy": {
+                          "bookmark_count": 0,
+                          "bookmarked": false,
+                          "conversation_id_str": "2007",
+                          "display_text_range": [
+                            0,
+                            23
+                          ],
+                          "entities": {
+                            "hashtags": [],
+                            "symbols": [],
+                            "timestamps": [],
+                            "urls": [],
+                            "user_mentions": []
+                          },
+                          "favorited": false,
+                          "is_quote_status": true,
+                          "lang": "en",
+                          "retweeted": false,
+                          "user_id_str": "1007",
+                          "id_str": "2007",
+                          "created_at": "Mon Dec 07 11:00:00 +0000 2026",
+                          "full_text": "Adding to my own claim.",
+                          "favorite_count": 2,
+                          "reply_count": 0,
+                          "retweet_count": 0,
+                          "quote_count": 1
+                        },
+                        "quoted_status_result": {
+                          "result": {
+                            "__typename": "Tweet",
+                            "rest_id": "2008",
+                            "core": {
+                              "user_results": {
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjoxMDA3",
+                                  "rest_id": "1007",
+                                  "affiliates_highlighted_label": {},
+                                  "avatar": {
+                                    "image_url": "https://pbs.twimg.com/profile_images/1007/a_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Third Voice",
+                                    "screen_name": "third_voice"
+                                  },
+                                  "dm_permissions": {
+                                    "can_dm": false
+                                  },
+                                  "is_blue_verified": false,
+                                  "location": {
+                                    "location": ""
+                                  },
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "relationship_perspectives": {
+                                    "following": false
+                                  },
+                                  "verification": {
+                                    "verified": false
+                                  },
+                                  "relationship_counts": {
+                                    "followers": 20,
+                                    "following": 40
+                                  },
+                                  "tweet_counts": {
+                                    "tweets": 60
+                                  }
+                                }
+                              }
+                            },
+                            "unmention_data": {},
+                            "edit_control": {
+                              "edit_tweet_ids": [
+                                "2008"
+                              ],
+                              "editable_until_msecs": "1765389329000",
+                              "is_edit_eligible": true,
+                              "edits_remaining": "5"
+                            },
+                            "is_translatable": false,
+                            "views": {
+                              "state": "EnabledWithCount"
+                            },
+                            "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                            "legacy": {
+                              "bookmark_count": 0,
+                              "bookmarked": false,
+                              "conversation_id_str": "2008",
+                              "display_text_range": [
+                                0,
+                                19
+                              ],
+                              "entities": {
+                                "hashtags": [],
+                                "symbols": [],
+                                "timestamps": [],
+                                "urls": [],
+                                "user_mentions": []
+                              },
+                              "favorited": false,
+                              "is_quote_status": false,
+                              "lang": "en",
+                              "retweeted": false,
+                              "user_id_str": "1007",
+                              "id_str": "2008",
+                              "created_at": "Mon Dec 07 10:00:00 +0000 2026",
+                              "full_text": "The original claim.",
+                              "favorite_count": 1,
+                              "reply_count": 0,
+                              "retweet_count": 0,
+                              "quote_count": 1
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "tweetDisplayType": "Tweet"
+                  }
+                }
+              },
+              {
+                "entryId": "tweet-2009",
+                "sortIndex": "1999000000000000000",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "__typename": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "2009",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjoxMDA4",
+                              "rest_id": "1008",
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/1008/a_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Quiet Corner",
+                                "screen_name": "quiet_corner"
+                              },
+                              "dm_permissions": {
+                                "can_dm": false
+                              },
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": ""
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "relationship_perspectives": {
+                                "following": false
+                              },
+                              "verification": {
+                                "verified": false
+                              }
+                            }
+                          }
+                        },
+                        "unmention_data": {},
+                        "edit_control": {
+                          "edit_tweet_ids": [
+                            "2009"
+                          ],
+                          "editable_until_msecs": "1765389329000",
+                          "is_edit_eligible": true,
+                          "edits_remaining": "5"
+                        },
+                        "is_translatable": false,
+                        "views": {
+                          "state": "Enabled"
+                        },
+                        "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                        "legacy": {
+                          "bookmark_count": 0,
+                          "bookmarked": false,
+                          "conversation_id_str": "2009",
+                          "display_text_range": [
+                            0,
+                            37
+                          ],
+                          "entities": {
+                            "hashtags": [],
+                            "symbols": [],
+                            "timestamps": [],
+                            "urls": [],
+                            "user_mentions": []
+                          },
+                          "favorited": false,
+                          "is_quote_status": false,
+                          "lang": "en",
+                          "retweeted": false,
+                          "user_id_str": "1008",
+                          "id_str": "2009",
+                          "created_at": "Sun Dec 06 06:00:00 +0000 2026",
+                          "full_text": "This photo shows the flood last week."
+                        },
+                        "birdwatch_pivot": {
+                          "title": "Readers added context",
+                          "subtitle": {
+                            "text": "The photo is from 2019, not last week.",
+                            "entities": []
+                          },
+                          "shorttitle": "Readers added context"
+                        }
+                      }
+                    },
+                    "tweetDisplayType": "Tweet"
+                  }
+                }
+              },
+              {
+                "entryId": "tweet-2010",
+                "sortIndex": "1999000000000000000",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "__typename": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "2010",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjoxMDA5",
+                              "rest_id": "1009",
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/1009/a_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Shiny Widgets",
+                                "screen_name": "shiny_widgets"
+                              },
+                              "dm_permissions": {
+                                "can_dm": false
+                              },
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": ""
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "relationship_perspectives": {
+                                "following": false
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "relationship_counts": {
+                                "followers": 40000,
+                                "following": 1
+                              },
+                              "tweet_counts": {
+                                "tweets": 300
+                              }
+                            }
+                          }
+                        },
+                        "unmention_data": {},
+                        "edit_control": {
+                          "edit_tweet_ids": [
+                            "2010"
+                          ],
+                          "editable_until_msecs": "1765389329000",
+                          "is_edit_eligible": true,
+                          "edits_remaining": "5"
+                        },
+                        "is_translatable": false,
+                        "views": {
+                          "state": "EnabledWithCount"
+                        },
+                        "source": "<a href=\"https://mobile.twitter.com\" rel=\"nofollow\">Twitter Web App</a>",
+                        "legacy": {
+                          "bookmark_count": 0,
+                          "bookmarked": false,
+                          "conversation_id_str": "2010",
+                          "display_text_range": [
+                            0,
+                            33
+                          ],
+                          "entities": {
+                            "hashtags": [],
+                            "symbols": [],
+                            "timestamps": [],
+                            "urls": [],
+                            "user_mentions": []
+                          },
+                          "favorited": false,
+                          "is_quote_status": false,
+                          "lang": "en",
+                          "retweeted": false,
+                          "user_id_str": "1009",
+                          "id_str": "2010",
+                          "created_at": "Thu Dec 10 09:00:00 +0000 2026",
+                          "full_text": "The only widget you'll ever need.",
+                          "favorite_count": 12,
+                          "reply_count": 0,
+                          "retweet_count": 3,
+                          "quote_count": 0
+                        }
+                      }
+                    },
+                    "tweetDisplayType": "Tweet",
+                    "promotedMetadata": {
+                      "advertiser_results": {
+                        "result": {
+                          "__typename": "User",
+                          "rest_id": "1009"
+                        }
+                      },
+                      "disclosureType": "NoDisclosure",
+                      "experimentValues": [],
+                      "impressionId": "abc",
+                      "impressionString": "abc",
+                      "clickTrackingInfo": {
+                        "urlParams": []
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "entryId": "cursor-bottom-1",
+                "sortIndex": "1",
+                "content": {
+                  "entryType": "TimelineTimelineCursor",
+                  "__typename": "TimelineTimelineCursor",
+                  "value": "DAABCgAB",
+                  "cursorType": "Bottom"
+                }
+              }
+            ]
+          }
+        ],
+        "metadata": {
+          "scribeConfig": {
+            "page": "following"
+          }
+        }
+      }
+    }
+  }
+}

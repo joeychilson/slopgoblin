@@ -1,0 +1,11 @@
+{
+  "name": "slopgoblin-extension",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@types/chrome": "0.3.10",
+    "fake-indexeddb": "6.2.9",
+    "typescript": "7.0.2"
+  }
+}

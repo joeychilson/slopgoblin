@@ -1,0 +1,769 @@
+:root {
+  color-scheme: light;
+  --bg: light-dark(#fff8ee, #14131f);
+  --ink: light-dark(#1d1a2e, #fff1e8);
+  --ink-2: light-dark(#48435c, #d6cfe0);
+  --muted: light-dark(#857f97, #8f88a3);
+  --faint: light-dark(#b0aabd, #625c74);
+  --hover: light-dark(rgb(29 43 83 / 0.055), rgb(255 255 255 / 0.055));
+  --well: light-dark(rgb(29 43 83 / 0.07), rgb(255 255 255 / 0.08));
+  --track: light-dark(rgb(29 43 83 / 0.22), rgb(255 255 255 / 0.2));
+  --knob: light-dark(#fff, #d6cfe0);
+  --knob-on: light-dark(#fff, #1d2b53);
+  --on: light-dark(#1d2b53, #ffec27);
+  --navy: #1d2b53;
+  --yellow: #ffec27;
+  --dock-muted: rgb(255 248 238 / 0.68);
+  --undo: light-dark(#1d2b53, #2a3a6b);
+  --menu: light-dark(#fffdf8, #232238);
+  --menu-line: light-dark(#1d2b53, #3b3a5a);
+  --menu-shadow: light-dark(#1d2b53, #000);
+  --bad: light-dark(oklch(0.53 0.19 25), oklch(0.75 0.16 25));
+  /* The goblin's palette, and the wordmark's. */
+  --px-K: light-dark(#1b2a12, #0c1406);
+  --px-G: light-dark(#5fb83a, #66c43f);
+  --px-L: light-dark(#a6e872, #b2f07e);
+  --px-g: light-dark(#3f8a28, #428f2a);
+  --px-E: light-dark(#d9707f, #e07c8b);
+  --px-W: #fff3b0;
+  --px-P: light-dark(#1b1b1b, #0c0c0c);
+  --px-M: #5a1626;
+  --px-T: #fffaf0;
+  --px-a: light-dark(#1d2b53, #fff1e8);
+  --px-b: light-dark(#3f8a28, #66c43f);
+  /* Pixel-stepped corners: two steps of 2px, and the dock's top two steps of 4px. */
+  --pix: polygon(
+    0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)
+  );
+  --pix-top: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% 100%, 0 100%);
+}
+
+:root[data-theme="dim"],
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* One color per group, wherever it's named. NSFW stays quiet. */
+.gc {
+  --gc: light-dark(oklch(0.53 0.17 var(--gh)), oklch(0.78 0.15 var(--gh)));
+}
+.g-ads { --gh: 145; }
+.g-gambling { --gh: 95; }
+.g-grifts { --gh: 60; }
+.g-bait { --gh: 345; }
+.g-ragebait { --gh: 25; }
+.g-ai { --gh: 225; }
+.g-misleading { --gh: 305; }
+.g-recycled { --gh: 185; }
+.g-fakes { --gh: 265; }
+.gc.g-nsfw { --gc: var(--muted); }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* On body, not html: Chrome gives extension pages a body font-size of 75%. The popup stays
+   within Chrome's 600px limit; the list and settings scroll inside it. */
+body {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  max-height: 600px;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus, var(--on));
+  outline-offset: 2px;
+}
+
+.ic {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+}
+
+/* Filled pixel shapes that take focus draw their fill behind them, so the clip doesn't cut the
+   focus ring. */
+.btn,
+.cta,
+.chip,
+.sw {
+  position: relative;
+  isolation: isolate;
+}
+.btn::before,
+.cta::before,
+.chip::before,
+.sw::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--fill);
+  clip-path: var(--pix);
+}
+
+.btn {
+  --fill: var(--well);
+  padding: 5px 11px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The goblin swaps whole frames and never tweens. A chomp is idle, chomp, idle, chomp, idle. */
+.gob {
+  flex: none;
+}
+.gob > g {
+  display: none;
+}
+.gob[data-face="idle"] > [data-face="idle"],
+.gob[data-face="asleep"] > [data-face="asleep"],
+.gob[data-face="shy"] > [data-face="shy"],
+.gob.chomping > [data-face="chomp"] {
+  display: inline;
+}
+.gob.chomping > [data-face="chomp"] {
+  animation: chomp 500ms steps(1, end) both;
+}
+@keyframes chomp {
+  0%, 40%, 80%, 100% { visibility: hidden; }
+  20%, 60% { visibility: visible; }
+}
+
+.top {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 59px;
+  padding: 14px 12px 8px 14px;
+}
+
+.top .gob {
+  margin: -4px 8px 0 0;
+}
+
+.big {
+  min-width: 0;
+  margin: 0 auto 0 0;
+  font: 700 20px/23px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.ib {
+  display: inline-flex;
+  padding: 6px;
+  color: var(--muted);
+}
+.ib:hover {
+  color: var(--ink);
+}
+.ib.back {
+  margin: 0 4px 0 -4px;
+  color: var(--ink);
+}
+
+.sw {
+  --fill: var(--track);
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin-left: 2px;
+}
+.sw::before {
+  transition: background-color 160ms ease-out;
+}
+.sw[aria-checked="true"] {
+  --fill: var(--on);
+}
+.sw i {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  background: var(--knob);
+  clip-path: var(--pix);
+  transition: translate 160ms ease-out;
+}
+.sw[aria-checked="true"] i {
+  translate: 16px 0;
+  background: var(--knob-on);
+}
+
+/* Menus open in the body, pinned to what opened them: only the popup's edges cut them off. */
+.menu {
+  --from: -4px;
+  position: fixed;
+  z-index: 5;
+  padding: 4px;
+  border: 2px solid var(--menu-line);
+  border-radius: 4px;
+  background: var(--menu);
+  box-shadow: 4px 4px 0 var(--menu-shadow);
+  opacity: 0;
+  translate: 0 var(--from);
+}
+.menu.up {
+  --from: 4px;
+}
+.menu.open {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 120ms ease-out,
+    translate 120ms ease-out;
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 3px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.menu button:focus {
+  outline: none;
+  background: var(--hover);
+}
+
+.mi {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  color: var(--muted);
+}
+
+.ml,
+.nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sq {
+  width: 8px;
+  height: 8px;
+  background: var(--gc);
+}
+
+/* It moves with its row as the list scrolls or changes, and hides once the row is scrolled away. */
+.row.menu-open {
+  anchor-name: --row;
+}
+.row-menu {
+  position-anchor: --row;
+  position-visibility: anchors-visible;
+  top: calc(anchor(top) + 36px);
+  right: calc(anchor(right) + 6px);
+  width: max-content;
+  min-width: 248px;
+  max-width: 320px;
+}
+.row-menu.up {
+  top: auto;
+  bottom: calc(anchor(top) - 4px);
+}
+
+/* Settings slides in from the right, Home back from the left. The one not shown leaves the flow,
+   so the popup fits the one that is. Clip, not hidden: nothing can scroll it into sight. */
+.views {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / 100%;
+  min-height: 0;
+  overflow: clip;
+}
+
+.view,
+.on {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.view {
+  grid-area: 1 / 1;
+  transition: translate 220ms ease-out;
+}
+
+/* Visible at once when arriving, so focus can land in it; hidden only once it has slid away. */
+.views[data-view="settings"] .home,
+.views[data-view="home"] .settings {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  transition:
+    translate 220ms ease-out,
+    visibility 220ms;
+}
+.views[data-view="settings"] .home {
+  translate: -100% 0;
+}
+.views[data-view="home"] .settings {
+  translate: 100% 0;
+}
+
+.notice {
+  flex: none;
+  margin: 4px 10px 6px;
+  padding: 11px 12px 12px;
+  background: color-mix(in oklch, var(--bad) 11%, var(--bg));
+  clip-path: var(--pix);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.notice p {
+  margin: 0;
+}
+.notice strong {
+  color: var(--bad);
+}
+.notice .btn {
+  --fill: var(--bad);
+  margin-top: 9px;
+  color: var(--bg);
+}
+
+.offmsg {
+  max-width: 250px;
+  margin: 0 auto;
+  padding: 26px 0 34px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.place {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 26px 28px 30px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+.place p {
+  max-width: 260px;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.undo {
+  --focus: var(--yellow);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 10px;
+  padding: 10px 12px;
+  background: var(--undo);
+  clip-path: var(--pix);
+  color: #fff8ee;
+  font-size: 13px;
+}
+.undo button {
+  margin-left: auto;
+  color: var(--yellow);
+  font-weight: 700;
+}
+.undo button:focus-visible {
+  outline-offset: 0;
+}
+
+/* Slim and in the palette where scrollbars take room (Windows, Linux); macOS keeps its own. */
+.scroller,
+.set {
+  scrollbar-width: thin;
+  scrollbar-color: var(--faint) transparent;
+}
+
+.scroller {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 2px 10px 26px;
+  overflow-y: auto;
+  mask-image: linear-gradient(to top, transparent, #000 44px);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px 1fr 26px;
+  gap: 10px;
+  padding: 10px 6px 10px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.row:hover,
+.row.menu-open {
+  background: var(--hover);
+}
+/* A group's name and count, over its posts, at the avatars' edge: rows themselves carry no label. */
+.grp {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 2px;
+  padding: 0 8px;
+  color: var(--gc);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.grp:first-child {
+  margin-top: 2px;
+}
+.grp .n {
+  color: var(--faint);
+  font-weight: 600;
+}
+
+.list > .enter {
+  animation: rise 200ms ease-out both;
+  animation-delay: calc(var(--i) * 30ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+.av {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: light-dark(oklch(0.7 0.1 var(--h, 250)), oklch(0.58 0.1 var(--h, 250)));
+  color: #fff;
+  font: 700 13px system-ui, sans-serif;
+}
+.av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.av.nsfw {
+  background: var(--well);
+  color: var(--muted);
+}
+
+.bd {
+  min-width: 0;
+}
+
+.nm {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tx {
+  display: -webkit-box;
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.tx.empty {
+  color: var(--faint);
+  font-style: italic;
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--faint);
+}
+.row:hover .more {
+  color: var(--muted);
+}
+.row.menu-open .more {
+  background: var(--well);
+  color: var(--ink);
+}
+
+.dock {
+  --focus: var(--yellow);
+  flex: none;
+  padding: 16px 14px 14px;
+  background: var(--navy);
+  clip-path: var(--pix-top);
+  color: #fff8ee;
+}
+
+.seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  background: rgb(255 255 255 / 0.1);
+  clip-path: var(--pix);
+}
+.seg button {
+  position: relative;
+  padding: 7px 0;
+  color: var(--dock-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: color 160ms ease-out;
+}
+.seg button[aria-pressed="true"] {
+  --focus: var(--navy);
+  color: var(--navy);
+}
+.seg button:focus-visible {
+  outline-offset: -4px;
+}
+.pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  background: var(--yellow);
+  clip-path: var(--pix);
+  translate: calc(var(--level, 1) * 100%) 0;
+  transition: translate 200ms ease-out;
+}
+
+.trade {
+  margin: 9px 0 0;
+  color: var(--dock-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.set {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 16px 20px;
+  overflow-y: auto;
+}
+
+.set h2 {
+  margin: 18px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.set h2:first-child {
+  margin-top: 8px;
+}
+
+.list,
+.groups,
+.chips,
+.hints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groups li {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.groups .sq {
+  align-self: start;
+  margin-top: 6px;
+}
+.groups b {
+  font-weight: 600;
+}
+.words span {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.groups li.off .words,
+.groups li.off .sq {
+  opacity: 0.45;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+.chip {
+  --fill: var(--well);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.chip .ic {
+  color: var(--muted);
+}
+
+.keyrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-size: 13.5px;
+}
+code {
+  font: 600 13px ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.usage {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.fine {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.hero {
+  display: grid;
+  justify-items: center;
+  padding: 30px 24px 22px;
+  text-align: center;
+}
+.hero .gob {
+  margin-bottom: 16px;
+}
+.hero h1 {
+  margin: 0;
+  line-height: 0;
+}
+.hero p {
+  max-width: 270px;
+  margin: 12px 0 0;
+  color: var(--ink-2);
+}
+
+.setup-dock {
+  padding: 20px 18px 18px;
+}
+.setup-dock label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field {
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  outline: none;
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 0 0 2px var(--yellow);
+  clip-path: var(--pix);
+  color: #fff8ee;
+  font: 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 1px;
+  caret-color: var(--yellow);
+}
+
+.cta {
+  --fill: var(--yellow);
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 0;
+  color: var(--navy);
+  font-weight: 700;
+}
+.cta:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  margin: 10px 0 0;
+  color: oklch(0.82 0.12 25);
+  font-size: 12.5px;
+}
+
+.hints {
+  display: grid;
+  gap: 7px;
+  margin-top: 16px;
+  color: var(--dock-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.hints a {
+  color: var(--yellow);
+  font-weight: 600;
+  text-decoration: none;
+}
+.hints a:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .gob.chomping > [data-face="chomp"] {
+    display: none;
+  }
+}

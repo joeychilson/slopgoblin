@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Slop Goblin</title>
+    <link rel="stylesheet" href="./popup.css" />
+    <script type="module" src="./popup.ts"></script>
+  </head>
+  <body>
+    <section id="setup" hidden>
+      <div class="hero" id="hero">
+        <h1 id="wordmark"></h1>
+        <p>Hides AI slop, ragebait, clickbait and other junk from your X feed.</p>
+      </div>
+      <form class="dock setup-dock" id="connect">
+        <label for="key">Gemini API key</label>
+        <input class="field" id="key" type="password" autocomplete="off" spellcheck="false" />
+        <button class="cta" id="connect-button" disabled>Connect</button>
+        <p class="error" id="key-error" role="alert" hidden></p>
+        <ul class="hints">
+          <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a key from Google AI Studio ↗</a></li>
+          <li>A free one works; a paid one costs about 19¢ per 1,000 posts checked.</li>
+          <li>Posts you scroll past are sent to Google’s Gemini Decisions API to be judged. Your key and the answers stay in this browser.</li>
+        </ul>
+      </form>
+    </section>
+
+    <div class="views" id="views" data-view="home" hidden>
+      <section class="view home" id="home">
+        <header class="top" id="home-top">
+          <h1 class="big" id="title">Hidden lately</h1>
+          <button class="ib" id="to-settings" aria-label="Settings">
+            <svg class="ic" width="19" height="19" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM9 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" /></svg>
+          </button>
+          <button class="sw" id="filtering" role="switch" aria-checked="true" aria-label="Filtering"><i></i></button>
+        </header>
+
+        <div class="notice" id="notice" role="status" hidden>
+          <p><strong id="notice-title"></strong> <span id="notice-text"></span></p>
+          <button class="btn" id="notice-replace">Replace key</button>
+        </div>
+        <p class="offmsg" id="off" hidden>Filtering is off. Nothing is hidden, and no posts are sent to Google.</p>
+
+        <div class="on" id="on">
+          <div class="place" id="place" hidden>
+            <p id="place-text"></p>
+            <button class="btn" id="place-button" hidden></button>
+          </div>
+          <div class="undo" id="undo" role="status" hidden>
+            <span id="undo-text"></span>
+            <button id="undo-button">Undo</button>
+          </div>
+          <div class="scroller" id="scroller">
+            <ul class="list" id="rows"></ul>
+            <div id="more"></div>
+          </div>
+          <div class="dock">
+            <div class="seg" id="levels" role="group" aria-label="Strictness">
+              <span class="pill" aria-hidden="true"></span>
+              <button data-level="relaxed">Relaxed</button>
+              <button data-level="balanced">Balanced</button>
+              <button data-level="strict">Strict</button>
+            </div>
+            <p class="trade" id="level-line"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="view settings" id="settings" inert>
+        <header class="top">
+          <button class="ib back" id="back" aria-label="Back">
+            <svg class="ic" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <h1 class="big">Settings</h1>
+        </header>
+        <div class="set">
+          <h2>What to hide</h2>
+          <ul class="groups" id="groups"></ul>
+          <h2 id="trusted-title" tabindex="-1">Always show</h2>
+          <ul class="chips" id="chips"></ul>
+          <p class="fine" id="no-chips">Accounts you mark with "Always show" are never hidden or checked. They’ll be listed here.</p>
+          <h2>Gemini API key</h2>
+          <div class="keyrow">
+            <span>Key ending in <code id="key-end"></code></span>
+            <button class="btn" id="replace">Replace</button>
+          </div>
+          <p class="usage" id="usage" hidden></p>
+          <p class="fine">
+            Posts you scroll past are sent to Google’s Gemini Decisions API with your key. Answers are kept on this device for 30 days, so a post is only sent
+            once. The list of hidden posts is kept in memory until Chrome quits.
+          </p>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

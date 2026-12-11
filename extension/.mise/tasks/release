@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#MISE description="Verify, build, zip and publish extension-v<version> on GitHub; prints the zip to upload to the Chrome Web Store"
+set -euo pipefail
+
+fail() { echo "release: $*" >&2; exit 1; }
+[[ -z $(git status --porcelain) ]] || fail "commit everything first: a release is a commit"
+
+mise run verify
+mise run build
+
+out=build/release
+rm -rf "$out"
+mkdir -p "$out"
+zip="$out/slopgoblin.zip"
+(cd dist && zip -qrX "../$zip" .)
+
+version=$(unzip -p "$zip" manifest.json | bun -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+[[ $version =~ ^[0-9]+(\.[0-9]+)*$ ]] || fail "\"$version\" isn't a release version (no pre-releases)"
+tag="extension-v$version"
+commit=$(git rev-parse HEAD)
+
+git push origin main
+
+if gh release view "$tag" >/dev/null 2>&1; then
+  echo "$tag is already on GitHub."
+else
+  notes=$(mktemp)
+  trap 'rm -f "$notes"' EXIT
+  if [[ -n ${1:-} ]]; then
+    cp "$1" "$notes"
+  else
+    last=$(git describe --tags --abbrev=0 --match 'extension-v*' "$commit" 2>/dev/null || true)
+    git log --format='- %s' ${last:+"$last.."}"$commit" -- . >"$notes"
+  fi
+  gh release create "$tag" "$zip#slopgoblin-$version.zip" --target "$commit" \
+    --title "Slop Goblin $version" --notes-file "$notes" --latest
+fi
+
+echo "Published $tag. Upload $zip in the Chrome Web Store dashboard."

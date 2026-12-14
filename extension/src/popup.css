@@ -286,7 +286,7 @@ button {
 }
 .row-menu {
   position-anchor: --row;
-  position-visibility: anchors-visible;
+  position-visibility: anchor-visible;
   top: calc(anchor(top) + 36px);
   right: calc(anchor(right) + 6px);
   width: max-content;

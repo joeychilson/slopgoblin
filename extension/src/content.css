@@ -1,10 +1,13 @@
-/* The bar in X's feed, in X's own grays. A folded cell shows only the bar. */
+/* The bar in X's feed, in X's own grays. A folded cell shows only the bar, and one tucked into
+   the run above it shows nothing. */
 
-[data-sg="folded"] > :not(.sg-bar) {
+[data-sg="folded"] > :not(.sg-bar),
+[data-sg="tucked"] > * {
   display: none !important;
 }
 
 :root {
+  --sg-bg: #fff;
   --sg-fg: #536471;
   --sg-strong: #0f1419;
   --sg-line: #eff3f4;
@@ -13,6 +16,7 @@
 }
 
 :root[data-sg-theme="dim"] {
+  --sg-bg: #15202b;
   --sg-fg: #8b98a5;
   --sg-strong: #f7f9f9;
   --sg-line: #38444d;
@@ -20,6 +24,7 @@
 }
 
 :root[data-sg-theme="dark"] {
+  --sg-bg: #000;
   --sg-fg: #71767b;
   --sg-strong: #e7e9ea;
   --sg-line: #2f3336;
@@ -77,6 +82,25 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
+}
+
+/* A run's faces overlap across the same column, each ringed in the page's color. Isolated, so
+   a faded face is painted over its own ring and under the next one. */
+.sg-ring {
+  display: flex;
+  isolation: isolate;
+  border-radius: 50%;
+  background: var(--sg-bg);
+  box-shadow: 0 0 0 2px var(--sg-bg);
+}
+
+.sg-ring + .sg-ring {
+  margin-left: -10px;
+}
+
+/* Under another face, an initial would show as half a letter. */
+.sg-ring:not(:last-child) .sg-initial {
+  color: transparent;
 }
 
 .sg-avatar {

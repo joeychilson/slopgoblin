@@ -272,6 +272,9 @@ export function inScope(path: string, id: string): boolean {
 export const ARTICLE = 'article[data-testid="tweet"]';
 export const CELL = '[data-testid="cellInnerDiv"]';
 
+/** On a status page X puts an empty cell, with no height, between the replies. */
+export const isSpacer = (cell: Element) => !cell.firstElementChild?.firstElementChild;
+
 /** The post's own timestamp link comes before a quoted post's. */
 export function articleId(article: Element): string | undefined {
   for (const a of article.querySelectorAll('a[href*="/status/"]')) {

@@ -2,12 +2,12 @@
 // them on screen, folds junk before it paints, draws the bar, and asks the worker about the rest.
 // If the extension is updated or removed under it, it restores plain X and stops.
 
-import { buildInput, displayName, isNsfw, label, midSentence, reason, type Odds, type Post } from "./filter";
+import { buildInput, displayName, isNsfw, label, midSentence, reason, type Kind, type Odds, type Post } from "./filter";
 import { adHidden, anyGroupOn, exempt, judge, mayAsk, sureOdds, type Reader } from "./rules";
 import { silhouette } from "./goblin";
 import { DEFAULTS, readSettings, trust, trusting } from "./store";
 import type { Asked, Checked, Hello, Lookup, Ping, Settings, ToPopup, ToTab, ToWorker } from "./store";
-import { ARTICLE, articleHandle, articleId, articleText, CELL, contextOf, EVENT, inScope, isAdArticle, mergePost, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
+import { ARTICLE, articleHandle, articleId, articleText, CELL, contextOf, EVENT, inScope, isAdArticle, isSpacer, mergePost, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
 
 const MAX_ASKING = 4;
 const GAVE_UP_MS = 20_000;
@@ -36,6 +36,8 @@ const asking = new Set<string>();
 const gaveUp = new Map<string, { at: number; away: boolean }>();
 /** Posts the reader opened with Show. */
 const opened = new Set<string>();
+/** Posts in a run the reader unrolled with its Show, until its Hide. */
+const unrolled = new Set<string>();
 /** Posts showing the let-through line, and why. */
 const released = new Map<string, "post" | "author">();
 /** Whether each post was hidden here when last drawn. A let-through shows its line only where it was. */
@@ -123,6 +125,8 @@ function evict() {
     if (posts.size <= MAX_POSTS) break;
     if (drawn.has(id) || asking.has(id)) continue;
     for (const m of [posts, answers, looked, gaveUp, reported, hiddenHere]) m.delete(id);
+    link("", id);
+    link(id, "");
   }
 }
 
@@ -212,16 +216,35 @@ async function ask(post: Post, priority: number) {
 
 interface HiddenView {
   state: "folded" | "open";
+  kind: Kind;
   label: string;
   not: string;
   sure: boolean;
   nsfw: boolean;
   name: string;
   avatar?: string;
+  /** The unrolled run this post is first in: its row is drawn above the post's own, with Hide. */
+  head?: Head;
 }
-type View = { state: "none" } | HiddenView | { state: "released"; why: "post" | "author"; name: string };
+type Face = Pick<HiddenView, "nsfw" | "name" | "avatar">;
+/** A run's row: how many posts, their kinds, and the first few faces. */
+interface Head {
+  count: number;
+  kinds: string;
+  faces: Face[];
+}
+/** In a run of folded posts, the first is drawn as the `run` and the rest are `tucked` under it. */
+type View =
+  | { state: "none" }
+  | { state: "tucked" }
+  | HiddenView
+  | ({ state: "run" } & Head)
+  | { state: "released"; why: "post" | "author"; name: string };
 
 const NONE: View = { state: "none" };
+const TUCKED: View = { state: "tucked" };
+/** What differs in height: a row is as tall for a run as for one post, and an unrolled run's adds one. */
+const shape = (v: View) => (v.state === "run" ? "folded" : "head" in v && v.head ? `${v.state}+head` : v.state);
 
 interface Target {
   key: string;
@@ -234,6 +257,8 @@ interface Shown {
   key?: string;
   view: View;
   sig: string;
+  /** The view it should have, which a cell above the screen waits for. */
+  want: string;
   bar?: HTMLElement;
   /** Whether the article drawn matched a post from X's data; undefined with no article. */
   matched?: boolean;
@@ -266,7 +291,7 @@ function viewOf(t: Target | undefined): View {
   if (t.ad) {
     const h = t.ad.handle;
     if (!inScope(path, t.key) || !adHidden(h, reader())) return NONE;
-    return hidden(t.key, { label: label("sponsored"), not: "", sure: true, nsfw: false, name: h ? `@${h}` : "an advertiser", avatar: t.ad.avatar });
+    return hidden(t.key, { kind: "sponsored", label: label("sponsored"), not: "", sure: true, nsfw: false, name: h ? `@${h}` : "an advertiser", avatar: t.ad.avatar });
   }
   const post = t.post;
   if (!post) return NONE;
@@ -280,6 +305,7 @@ function viewOf(t: Target | undefined): View {
   if (!v.hide || !v.kind) return NONE;
   const avatar = post.author.avatar?.startsWith(AVATARS) ? post.author.avatar : undefined;
   return hidden(post.id, {
+    kind: v.kind,
     label: reason(v.kind, v.possibly),
     not: `Not ${midSentence(label(v.kind))}`,
     sure: !!sure,
@@ -291,36 +317,135 @@ function viewOf(t: Target | undefined): View {
 
 const hidden = (key: string, v: Omit<HiddenView, "state">): View => ({ state: opened.has(key) ? "open" : "folded", ...v });
 
-/** No jumps: a post above the screen changes only when it's next drawn, or back in view. */
+// Runs. Folded posts in a row share one row: the first draws it, and the rest take no room. Its
+// Show unrolls them under it, each with a row of its own, and its Hide puts them all back. X
+// keeps only the cells near the screen in the page, so which post is under which is remembered,
+// and a run reads the same with part of it out of the page.
+
+const before = new Map<string, string>();
+const after = new Map<string, string>();
+
+/** `b` is drawn right under `a`. Either is "" for a neighbor that isn't a post in X's data. */
+function link(a: string, b: string) {
+  if (a === b) return;
+  const wasUnder = a && after.get(a);
+  if (wasUnder && wasUnder !== b) before.delete(wasUnder);
+  const wasOver = b && before.get(b);
+  if (wasOver && wasOver !== a) after.delete(wasOver);
+  if (a && b) {
+    after.set(a, b);
+    before.set(b, a);
+  } else if (a) after.delete(a);
+  else before.delete(b);
+}
+
+function neighbor(cell: Element, side: "previousElementSibling" | "nextElementSibling") {
+  let n = cell[side];
+  while (n && isSpacer(n)) n = n[side];
+  return n ? cells.get(n as HTMLElement) : undefined;
+}
+
+const runKey = (c: Shown) => (c.matched && c.key) || "";
+
+/** Reads a cell's neighbors off the page. One that isn't drawn says nothing. */
+function place(cell: HTMLElement, c: Shown) {
+  const up = neighbor(cell, "previousElementSibling");
+  const down = neighbor(cell, "nextElementSibling");
+  if (up) link(runKey(up), runKey(c));
+  if (down) link(runKey(c), runKey(down));
+}
+
+/** A hidden post's view, folded or opened, from X's data alone: its cell may be out of the page. */
+function hiddenAt(key: string | undefined) {
+  const post = key ? posts.get(key) : undefined;
+  const view = post && viewOf({ key: post.id, post });
+  return view && (view.state === "folded" || view.state === "open") ? view : undefined;
+}
+
+const loose = (key: string | undefined) => !!key && unrolled.has(key) && !!hiddenAt(key);
+/** Whether a hidden post is in an unrolled run: the reader unrolled it, and another beside it. */
+const out = (key: string) => unrolled.has(key) && (loose(before.get(key)) || loose(after.get(key)));
+
+/**
+ * A post's view if it's in a run of this kind. A rolled run is folded posts in a row. An unrolled
+ * one is the posts the reader unrolled together, and stays one run while they open posts in it.
+ */
+function member(key: string | undefined, unrolledRun: boolean) {
+  const view = hiddenAt(key);
+  if (!key || !view) return;
+  if (out(key)) return unrolledRun ? view : undefined;
+  return !unrolledRun && view.state === "folded" ? view : undefined;
+}
+
+/** The run from its first post down. */
+function runFrom(key: string, own: HiddenView, unrolledRun: boolean) {
+  const run = new Map([[key, own]]);
+  let k = after.get(key);
+  for (let v = member(k, unrolledRun); k && v && !run.has(k); k = after.get(k), v = member(k, unrolledRun)) run.set(k, v);
+  return run;
+}
+
+function inRun(key: string, own: HiddenView): View {
+  const unrolledRun = out(key);
+  if (!unrolledRun && own.state === "open") return own;
+  if (member(before.get(key), unrolledRun)) return unrolledRun ? own : TUCKED;
+  const run = [...runFrom(key, own, unrolledRun).values()];
+  if (run.length === 1) return own;
+  const kinds = [...new Set(run.map((v) => v.kind))].map((k, i) => (i ? midSentence(label(k)) : label(k)));
+  const head = { count: run.length, kinds: kinds.join(", "), faces: run.slice(0, 3).map(({ nsfw, name, avatar }) => ({ nsfw, name, avatar })) };
+  return unrolledRun ? { ...own, head } : { state: "run", ...head };
+}
+
+/** No jumps: a post above the screen changes height only when it's next drawn, or back in view. */
 const above = (cell: HTMLElement) => cell.getBoundingClientRect().top < 0;
 
-function sync(cell: HTMLElement, click = false) {
+/** Draws one cell, and says whether what it should show changed. */
+function draw(cell: HTMLElement, click = false) {
   const t = identify(cell);
   let c = cells.get(cell);
-  if (c && c.key !== t?.key) {
+  const moved = !c || c.key !== t?.key;
+  if (c && moved) {
     c.bar?.remove();
     cell.removeAttribute("data-sg");
     c = undefined;
   }
-  c ??= { key: t?.key, view: NONE, sig: "" };
+  c ??= { key: t?.key, view: NONE, sig: "", want: "" };
   c.matched = t && !!t.post;
   cells.set(cell, c);
-  let view = viewOf(t);
+  if (!isSpacer(cell)) place(cell, c);
+  const own = viewOf(t);
+  let view = (own.state === "folded" || own.state === "open") && t?.post ? inRun(t.key, own) : own;
   let sig = JSON.stringify(view);
-  if (c.sig && sig !== c.sig && !click && above(cell)) {
+  const changed = moved || sig !== c.want;
+  c.want = sig;
+  if (c.sig && shape(view) !== shape(c.view) && !click && above(cell)) {
     deferred.add(cell);
     view = c.view;
     sig = c.sig;
   } else deferred.delete(cell);
-  const barLost = view.state !== "none" && c.bar?.parentElement !== cell;
+  const barLost = view.state !== "none" && view.state !== "tucked" && c.bar?.parentElement !== cell;
   if (sig !== c.sig || barLost) render(cell, c, view, click);
   c.view = view;
   c.sig = sig;
+  return changed;
+}
+
+/** Draws these cells, then every cell if one changed: a run is drawn across its cells. */
+function sync(some: Iterable<HTMLElement>, clicked?: HTMLElement) {
+  let changed = false;
+  for (const cell of some) if (draw(cell, cell === clicked)) changed = true;
+  if (changed) for (const cell of document.querySelectorAll<HTMLElement>(CELL)) draw(cell);
+  // A post hidden back into the run above it hands the focus to that run's row.
+  if (clicked && cells.get(clicked)?.view.state === "tucked") {
+    let up = clicked.previousElementSibling;
+    while (up && !cells.get(up as HTMLElement)?.bar) up = up.previousElementSibling;
+    up?.querySelector<HTMLElement>(".sg-bar button")?.focus();
+  }
 }
 
 function resyncAll() {
   if (dead) return;
-  for (const cell of document.querySelectorAll<HTMLElement>(CELL)) sync(cell);
+  sync(document.querySelectorAll<HTMLElement>(CELL));
   checkReadable();
 }
 
@@ -351,7 +476,7 @@ function button(act: string, text: string, cls: string) {
   return b;
 }
 
-function face(v: HiddenView) {
+function face(v: Face) {
   if (v.nsfw) return icon(EYE_OFF, "sg-face sg-eye");
   const initial = el("span", "sg-face sg-initial", [...v.name.replace(/^@/, "")][0]?.toUpperCase() ?? "");
   if (!v.avatar) return initial;
@@ -362,25 +487,46 @@ function face(v: HiddenView) {
   return img;
 }
 
+/** A run's row. Rolled up it says Show; unrolled it stays above its posts' rows and says Hide. */
+function runRow(head: Head, act: "unroll" | "roll") {
+  const row = button(act, "", "sg-row");
+  const col = el("span", "sg-col");
+  for (const f of head.faces) {
+    const ring = el("span", "sg-ring");
+    ring.append(face(f));
+    col.append(ring);
+  }
+  const what = el("span", "sg-what");
+  what.append(el("b", "", `${head.count} hidden posts`), ` · ${head.kinds}`);
+  row.append(col, what, el("span", "sg-link", act === "unroll" ? "Show" : "Hide"));
+  return row;
+}
+
 function render(cell: HTMLElement, c: Shown, view: View, focus: boolean) {
-  if (view.state === "none") {
+  if (view.state === "none" || view.state === "tucked") {
     c.bar?.remove();
     c.bar = undefined;
-    cell.removeAttribute("data-sg");
+    if (view.state === "tucked") cell.setAttribute("data-sg", "tucked");
+    else cell.removeAttribute("data-sg");
     return;
   }
   const bar = (c.bar ??= el("div", "sg-bar"));
-  const hadFocus = focus || bar.contains(document.activeElement);
+  const active = bar.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
+  const onRun = active?.dataset.act === "unroll" || active?.dataset.act === "roll";
   bar.dataset.key = c.key;
   bar.onclick = onBarClick;
+  const parts: HTMLElement[] = [];
+  if (view.state === "run") parts.push(runRow(view, "unroll"));
+  else if (view.state !== "released" && view.head) parts.push(runRow(view.head, "roll"));
   if (view.state === "folded") {
     const row = button("show", "", "sg-row");
+    const col = el("span", "sg-col");
+    col.append(face(view));
     const what = el("span", "sg-what");
     what.append(el("b", "", view.label), ` from ${view.name}`);
-    row.append(el("span", "sg-col"), what, el("span", "sg-link", "Show"));
-    row.firstElementChild!.append(face(view));
-    bar.replaceChildren(row);
-  } else {
+    row.append(col, what, el("span", "sg-link", "Show"));
+    parts.push(row);
+  } else if (view.state !== "run") {
     const line = el("div", "sg-line");
     const col = el("span", "sg-col");
     col.append(icon(GLYPH, "sg-glyph", "0 0 16 11"));
@@ -397,12 +543,14 @@ function render(cell: HTMLElement, c: Shown, view: View, focus: boolean) {
       }
       line.append(button("hide", "Hide", "sg-link"));
     }
-    bar.replaceChildren(line);
+    parts.push(line);
   }
+  bar.replaceChildren(...parts);
   if (cell.firstChild !== bar) cell.prepend(bar);
-  cell.setAttribute("data-sg", view.state === "folded" ? "folded" : "open");
-  // Focus stays on the bar when its buttons change, on the last one: Show, Hide or Undo.
-  if (hadFocus) [...bar.querySelectorAll("button")].pop()?.focus();
+  cell.setAttribute("data-sg", view.state === "folded" || view.state === "run" ? "folded" : "open");
+  // Focus stays on the bar when its buttons change: on the run's row if that was pressed, and
+  // otherwise on the last one, Show, Hide or Undo.
+  if (focus || active) (onRun ? bar.querySelector("button") : [...bar.querySelectorAll("button")].pop())?.focus();
 }
 
 function onBarClick(e: MouseEvent) {
@@ -418,6 +566,17 @@ function onBarClick(e: MouseEvent) {
     case "show":
       opened.add(key);
       break;
+    case "unroll":
+    case "roll": {
+      // Hide on a run puts all of it back, with any post opened from it.
+      const unroll = target.dataset.act === "unroll";
+      const own = hiddenAt(key);
+      for (const k of own ? runFrom(key, own, !unroll).keys() : []) {
+        if (unroll) unrolled.add(k);
+        else for (const set of [unrolled, opened]) set.delete(k);
+      }
+      break;
+    }
     case "hide":
       opened.delete(key);
       break;
@@ -432,7 +591,7 @@ function onBarClick(e: MouseEvent) {
       else if (handle) trustAuthor(handle, false);
   }
   const cell = bar.parentElement;
-  if (cell) sync(cell, true);
+  if (cell) sync([cell], cell);
 }
 
 // Settings and let-throughs, from this tab, other tabs or the popup. A let-through shows its line
@@ -532,7 +691,7 @@ function reveal(id: string) {
   for (const [cell, c] of cells) {
     if (c.key !== id || !cell.isConnected) continue;
     opened.add(id);
-    sync(cell, true);
+    sync([cell], cell);
     cell.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     return true;
   }
@@ -561,17 +720,21 @@ const observer = new MutationObserver((records) => {
     resyncAll();
   }
   const touched = new Set<HTMLElement>();
+  let lost = false;
   for (const r of records) {
     if (ours(r.target)) continue;
     const cell = (r.target instanceof Element ? r.target : r.target.parentElement)?.closest<HTMLElement>(CELL);
     if (cell) touched.add(cell);
+    // A cell X takes out leaves its neighbors next to each other.
+    for (const n of r.removedNodes) if (n instanceof HTMLElement && n.matches(CELL)) lost = true;
     for (const n of r.addedNodes) {
       if (!(n instanceof HTMLElement) || ours(n)) continue;
       if (n.matches(CELL)) touched.add(n);
       else for (const c of n.querySelectorAll<HTMLElement>(CELL)) touched.add(c);
     }
   }
-  for (const cell of touched) sync(cell);
+  if (lost) resyncAll();
+  else sync(touched);
   if (touched.size) {
     checkReadable();
     pumpSoon();
@@ -591,7 +754,7 @@ function onScroll() {
   scrollQueued = true;
   setTimeout(() => {
     scrollQueued = false;
-    for (const cell of deferred) if (!cell.isConnected || !above(cell)) sync(cell);
+    sync([...deferred].filter((cell) => !cell.isConnected || !above(cell)));
     pump();
   }, 150);
 }

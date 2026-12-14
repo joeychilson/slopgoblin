@@ -6,8 +6,8 @@
 A Chrome extension that hides AI slop, ragebait, clickbait, grifts, ads and other junk from your X feed.
 
 Google's Gemini judges each post you scroll past, with your own API key. A hidden post folds into a slim bar that says
-why: click it to read the post anyway, let it through, or always show its author. Your own posts and people you follow
-are never judged.
+why, and several in a row share one: click it to read the post anyway, let it through, or always show its author. Your
+own posts and people you follow are never judged.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/popup-dark.png">

@@ -11,6 +11,10 @@
 - Answers are cached; verdicts never are. IndexedDB keeps the model's odds by post id for 30 days, with
   `FILTER_VERSION`, and `rules.ts` decides from them and the settings each time, so a settings change asks Google
   nothing.
+- Hidden posts in a row share one row: the first draws it and the rest take no height, which X's list allows (it
+  spaces a thread's replies with empty cells itself, and a run reads across those). The run's row is a toggle: Show
+  unrolls the posts under it, and Hide puts all of them back, with any opened from it. A post hidden again rejoins its
+  run.
 - The popup is plain TypeScript, drawn straight from storage, so it opens with no flash. Rows update in place by post
   id, so an open menu and keyboard focus survive live updates. The toolbar badge is the only count of hidden posts.
 - The look is "Arcade": cream and navy, one yellow accent, pixel-stepped corners, and one color per group wherever the

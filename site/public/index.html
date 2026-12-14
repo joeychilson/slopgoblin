@@ -151,9 +151,15 @@ h2.title { font-size: clamp(30px, 3.6vw, 40px); line-height: 1.08; font-weight: 
 .post .who { color: var(--x-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .post .who b { color: var(--x-ink); font-weight: 700; }
 .post .tx { color: var(--x-ink); font-size: 15px; line-height: 20px; -webkit-line-clamp: unset; display: block; margin-top: 2px; }
-.post.folded { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 16px 0 26px; width: 100%; text-align: left; color: var(--x-gray); font-size: 14px; }
+.post.folded { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 16px; width: 100%; text-align: left; color: var(--x-gray); font-size: 14px; }
 .post.folded:hover { background: var(--x-hover); }
 .post.folded .av { width: 20px; height: 20px; font-size: 10px; filter: grayscale(1); opacity: .45; }
+/* The faces of a run overlap across the avatar's column, each ringed in the feed's color and painted whole. */
+.post.folded .col { display: flex; flex: none; justify-content: center; width: 40px; }
+.post.folded .col > span { display: flex; isolation: isolate; border-radius: 50%; background: var(--x-bg); box-shadow: 0 0 0 2px var(--x-bg); }
+.post.folded .col > span + span { margin-left: -10px; }
+.post.folded .col > span:not(:last-child) .av { color: transparent; }
+.post.folded b { color: var(--x-ink); font-weight: 700; }
 .post.folded .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .post.folded em, .bar button.link { font-style: normal; color: var(--x-link); }
 .post.shown { grid-template-areas: "bar bar" "av body"; }
@@ -265,7 +271,7 @@ footer .fine { flex-basis: 100%; font-size: 13px; color: var(--faint); }
     <div class="wrap">
       <div>
         <h2 class="title">Junk folds into one line.</h2>
-        <p class="say">A hidden post shrinks to a slim bar that says why. Click it to read the post anyway, tell the goblin it got one wrong, or always show whoever wrote it.</p>
+        <p class="say">A hidden post shrinks to a slim bar that says why, and several in a row share one. Click it to read the post anyway, tell the goblin it got one wrong, or always show whoever wrote it.</p>
         <p class="say">Ten kinds of junk, each with a switch. Turn off the ones you don’t mind.</p>
         <div class="kinds demo" id="kinds"></div>
         <p class="kinds-note demo">Your own posts and people you follow are never touched.</p>
@@ -334,7 +340,8 @@ const POSTS = [
   { id: 7, name: 'Tyler | AI Growth', handle: 'tylergrowth', hue: 260, group: 'ai', label: 'AI-written', p: 0.58, text: 'AI won’t replace you. A person using AI will. Here are 10 tools that will make you unstoppable 🧵' },
   { id: 8, name: 'Poll Farm', handle: 'pollfarm', hue: 30, group: 'bait', label: 'Engagement bait', p: 0.74, text: 'Which one are you? Reply below and I’ll follow back 👇' },
 ];
-const state = { level: 'balanced', off: new Set(), open: new Set(), let: new Set(), trusted: new Set(), menu: 0 };
+// `out`: posts in a run that was unrolled with its Show, until its Hide.
+const state = { level: 'balanced', off: new Set(), open: new Set(), out: new Set(), let: new Set(), trusted: new Set(), menu: 0 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const lower = (s) => (/^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
@@ -378,13 +385,31 @@ function render() {
   const menu = $('rows').querySelector('.menu');
   if (menu && menu.getBoundingClientRect().bottom > $('rows').getBoundingClientRect().bottom) menu.classList.add('up');
   $('kinds').innerHTML = Object.entries(KINDS).map(([g, name]) => `<button class="g-${g}" data-kind="${g}" aria-pressed="${!state.off.has(g)}">${name}</button>`).join('');
-  $('feed').innerHTML = POSTS.map((p) => {
+  // Hidden posts in a row share one row. Its Show unrolls them under it, and its Hide rolls them
+  // back. Each post is in a rolled run ('in'), an unrolled one ('out'), or neither.
+  const loose = (i) => !!POSTS[i] && !!verdict(POSTS[i]) && state.out.has(POSTS[i].id);
+  const runOf = (i) => (!POSTS[i] || !verdict(POSTS[i]) ? '' : loose(i) && (loose(i - 1) || loose(i + 1)) ? 'out' : state.open.has(POSTS[i].id) ? '' : 'in');
+  const row = (posts, act, label, link) => `<button class="post folded" ${act}><span class="col">${posts.slice(0, 3).map((p) => `<span>${avatar(p)}</span>`).join('')}</span><span class="lbl">${label}</span><em>${link}</em></button>`;
+  $('feed').innerHTML = POSTS.map((p, i) => {
     const v = verdict(p);
     const post = `${avatar(p)}<div><div class="who"><b>${esc(p.name)}</b> @${p.handle} · 2h</div><div class="tx">${esc(p.text)}</div></div>`;
-    if (v && !state.open.has(p.id)) return `<button class="post folded" data-open="${p.id}">${avatar(p)}<span class="lbl">${esc(v.reason)} from ${esc(p.name)}</span><em>Show</em></button>`;
+    const kind = runOf(i);
+    const first = kind && runOf(i - 1) !== kind;
+    let end = i + 1;
+    while (first && runOf(end) === kind) end++;
+    const run = POSTS.slice(i, end);
+    let head = '';
+    if (kind === 'in' && !first) return '';
+    if (run.length > 1) {
+      const kinds = [...new Set(run.map((q) => q.label))].map((l, n) => (n ? lower(l) : l)).join(', ');
+      const ids = run.map((q) => q.id);
+      head = row(run, kind === 'in' ? `data-unroll="${ids}"` : `data-roll="${ids}"`, `<b>${run.length} hidden posts</b> · ${esc(kinds)}`, kind === 'in' ? 'Show' : 'Hide');
+      if (kind === 'in') return head;
+    }
+    if (v && !state.open.has(p.id)) return head + row([p], `data-open="${p.id}"`, `<b>${esc(v.reason)}</b> from ${esc(p.name)}`, 'Show');
     if (v) {
       const argue = p.sure ? '' : `<button data-act="let" data-id="${p.id}">Not ${esc(lower(p.label))}</button><button data-act="trust" data-id="${p.id}">Always show ${esc(p.name)}</button>`;
-      return `<div class="post shown"><div class="bar"><svg viewBox="0 0 16 11"><use href="#g-tiny"/></svg><b>${esc(v.reason)}</b>${argue}<button class="link end" data-fold="${p.id}">Hide</button></div>${post}</div>`;
+      return `${head}<div class="post shown"><div class="bar"><svg viewBox="0 0 16 11"><use href="#g-tiny"/></svg><b>${esc(v.reason)}</b>${argue}<button class="link end" data-fold="${p.id}">Hide</button></div>${post}</div>`;
     }
     if (state.let.has(p.id)) return `<div class="post shown"><div class="bar">This post won’t be hidden again<button class="link end" data-undo="${p.id}">Undo</button></div>${post}</div>`;
     return `<div class="post">${post}</div>`;
@@ -411,6 +436,8 @@ document.addEventListener('click', (e) => {
   const post = POSTS.find((p) => p.id === Number(d.id ?? d.open ?? d.fold ?? d.undo));
   if (d.level) state.level = d.level;
   else if (d.kind) state.off.has(d.kind) ? state.off.delete(d.kind) : state.off.add(d.kind);
+  else if (d.unroll) for (const id of d.unroll.split(',')) state.out.add(Number(id));
+  else if (d.roll) for (const id of d.roll.split(',')) { state.out.delete(Number(id)); state.open.delete(Number(id)); }
   else if (d.open) state.open.add(post.id);
   else if (d.fold) state.open.delete(post.id);
   else if (d.undo) state.let.delete(post.id);

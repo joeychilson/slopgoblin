@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Slop Goblin",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Hides AI slop, ragebait, clickbait, grifts, ads and other junk from your X feed.",
   "homepage_url": "https://slopgoblin.app",
   "minimum_chrome_version": "125",

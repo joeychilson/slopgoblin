@@ -23,7 +23,11 @@ const logs: string[] = [];
 const realFetch = globalThis.fetch;
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const judged = (p: number) => json(200, { answers: { kind: { probabilities: { ragebait: p, fine: 1 - p } } }, usage: { total_input_tokens: 1900 } });
+const judged = (p: number) =>
+  json(200, {
+    answers: { kind: { probabilities: { ragebait: p, fine: 1 - p } }, rubric: { score: p * 3 } },
+    usage: { total_input_tokens: 1900 },
+  });
 const badKey = () => json(400, { error: { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] } });
 
 const posts = readPosts(await Bun.file(`${import.meta.dir}/fixtures/home.json`).text());
@@ -60,13 +64,15 @@ test("every answer Google gives, and a new key, keep the key in the header", asy
   expect(await send({ type: "hello" })).toEqual({ letThrough: [] });
 
   replies.push(judged(0.9));
-  expect(await ask("2001")).toEqual({ odds: { ragebait: 0.9, fine: expect.closeTo(0.1) } });
+  expect(await ask("2001")).toEqual({ odds: { ragebait: 0.9, fine: expect.closeTo(0.1), score: expect.closeTo(0.9) } });
   expect(await send({ type: "lookup", posts: [{ id: "2001", context: 0 }] })).toHaveProperty("2001");
 
-  // An image Google can't fetch: asked again without images.
-  replies.push(json(400, { error: { code: 400, message: "Unable to fetch the image at the given URI." } }), judged(0.2));
+  // An image Google can't fetch (400 or 404): asked again without images or image footer.
+  replies.push(json(404, { error: { code: 404, message: "Cannot fetch content from the provided URL." } }), judged(0.2));
   expect(await ask("2003")).toHaveProperty("odds");
-  expect(JSON.parse(requests.at(-1)!.body).input).toHaveLength(1);
+  const retriedBody = JSON.parse(requests.at(-1)!.body);
+  expect(retriedBody.input).toHaveLength(1);
+  expect(retriedBody.input[0].text).not.toContain("image follows");
 
   // Rate limited: paused, then one request probes.
   replies.push(json(429, { error: { code: 429, message: "Quota exceeded.", details: [{ retryDelay: "0.05s" }] } }), judged(0.1));
@@ -98,6 +104,17 @@ test("every answer Google gives, and a new key, keep the key in the header", asy
   expect(await ask("2010")).toHaveProperty("odds");
   expect(requests.at(-1)!.headers["x-goog-api-key"]).toBe(NEW_KEY);
 
+  // Two tabs asking for the same post concurrently share one request to Google.
+  replies.push(judged(0.4));
+  const beforeDedup = requests.length;
+  const [dupA, dupB] = await Promise.all([
+    fake.toWorker({ type: "ask", id: "2002", input: input("2002"), context: 0, priority: 0 }, 1),
+    fake.toWorker({ type: "ask", id: "2002", input: input("2002"), context: 0, priority: 0 }, 2),
+  ]);
+  expect(dupA).toHaveProperty("odds");
+  expect(dupB).toEqual(dupA);
+  expect(requests).toHaveLength(beforeDedup + 1);
+
   // The rest of what tabs send the worker.
   await send({ type: "checked", entries: [{ id: "2001", handle: "metrodesk", name: "Metro Desk", text: "BREAKING", odds: { ragebait: 0.9 }, at: 1 }] });
   await send({ type: "let", id: "2001", on: true });
@@ -107,7 +124,7 @@ test("every answer Google gives, and a new key, keep the key in the header", asy
   await Bun.sleep(1_100);
 
   expect(unexpected).toBe(0);
-  expect(requests).toHaveLength(10);
+  expect(requests).toHaveLength(11);
 });
 
 test("the key goes only in the x-goog-api-key header, only to Google", () => {

@@ -19,7 +19,7 @@ own posts and people you follow are never judged.
 Requires Chrome 125 or later. Add it from the
 [Chrome Web Store](https://chromewebstore.google.com/detail/slop-goblin/chfckcjkfehffpammliepgeehalndggk), click the
 goblin in the toolbar, and paste a key from [Google AI Studio](https://aistudio.google.com/apikey). A free key works; a
-paid one costs about 19¢ per 1,000 posts.
+paid one costs about 21¢ per 1,000 posts.
 
 ## How well it works
 
@@ -27,9 +27,9 @@ On 1,221 hand-labeled posts from real feeds:
 
 | Strictness | Real posts hidden | Junk caught |
 | ---------- | ----------------- | ----------- |
-| Relaxed    | 1 in 100          | 78%         |
-| Balanced   | 3 in 100          | 85%         |
-| Strict     | 7 in 100          | 92%         |
+| Relaxed    | 1 in 100          | 86%         |
+| Balanced   | 3 in 100          | 90%         |
+| Strict     | 7 in 100          | 97%         |
 
 ## Privacy
 

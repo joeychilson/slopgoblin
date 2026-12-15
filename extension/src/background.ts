@@ -2,7 +2,7 @@
 // key's state, the answer cache, the session's list of checked posts, usage and the badge.
 // Chrome may stop it at any moment: what must survive is in storage, and tabs ask again.
 
-import { decide, FILTER_VERSION, type Input, type Odds } from "./filter";
+import { decide, FILTER_VERSION, textOnlyInput, type Input, type Odds } from "./filter";
 import { anyGroupOn, covers, listed } from "./rules";
 import * as store from "./store";
 import type { Asked, Checked, Hello, Lookup, Settings, Status, ToTab, ToWorker } from "./store";
@@ -109,6 +109,7 @@ interface Job {
 }
 
 const waiting = new Map<string, Job>();
+const active = new Map<string, { context: number; waiters: ((r: Asked) => void)[] }>();
 let inFlight = 0;
 // After a pause, one request probes before the rest follow.
 let probing = false;
@@ -138,20 +139,34 @@ function schedule() {
   while (inFlight < (probing ? 1 : MAX_IN_FLIGHT) && waiting.size) {
     let best: [string, Job] | undefined;
     for (const entry of waiting) if (!best || entry[1].priority < best[1].priority) best = entry;
+    const job = best![1];
     waiting.delete(best![0]);
+    const running = active.get(job.id);
+    if (running && (job.context & ~running.context) === 0) {
+      running.waiters.push(job.resolve);
+      continue;
+    }
+    const flight = { context: job.context, waiters: [job.resolve] };
+    active.set(job.id, flight);
     inFlight++;
-    void run(best![1]).finally(() => {
+    void run(job, flight).finally(() => {
+      if (active.get(job.id) === flight) active.delete(job.id);
       inFlight--;
       schedule();
     });
   }
 }
 
-async function run(job: Job) {
+function finish(flight: { waiters: ((r: Asked) => void)[] }, r: Asked) {
+  for (const resolve of flight.waiters) resolve(r);
+  flight.waiters.length = 0;
+}
+
+async function run(job: Job, flight: { context: number; waiters: ((r: Asked) => void)[] }) {
   let input = job.input;
   for (let failures = 0; ; ) {
     const key = await store.getKey();
-    if (!key) return job.resolve({ stopped: true });
+    if (!key) return finish(flight, { stopped: true });
     const sent = Date.now();
     const a = await decide(input, key);
     if (a.kind !== "wait") probing = false;
@@ -164,24 +179,28 @@ async function run(job: Job) {
         setStatus({ offline: undefined, error: undefined });
         countUsage(a.tokens);
         await (await answers("readwrite")).put({ id: job.id, odds, context: job.context, version: FILTER_VERSION, seen: Date.now() } satisfies Answer);
-        return job.resolve({ odds });
+        return finish(flight, { odds });
       }
       case "bad-media":
-        if (input.length === 1) return job.resolve({ gaveUp: true });
-        input = input.slice(0, 1);
+        if (input.length === 1) return finish(flight, { gaveUp: true });
+        input = textOnlyInput(input);
         continue;
       case "wait":
         setStatus({ pausedUntil: Math.max(status.pausedUntil ?? 0, Date.now() + a.ms) });
-        waiting.set(`${job.tab}:${job.id}`, job);
+        // Requeue the original job and any deduplicated waiters.
+        waiting.set(`${job.tab}:${job.id}`, {
+          ...job,
+          resolve: (r) => finish(flight, r),
+        });
         return;
       case "failed":
         if (!a.retry) {
           setStatus({ error: a.message });
-          return job.resolve({ gaveUp: true });
+          return finish(flight, { gaveUp: true });
         }
         if (++failures === 3) {
           setStatus({ offline: true });
-          return job.resolve({ gaveUp: true });
+          return finish(flight, { gaveUp: true });
         }
         await new Promise((r) => setTimeout(r, failures === 1 ? 1000 : 3000));
         continue;
@@ -189,10 +208,10 @@ async function run(job: Job) {
         if (rejectedAt !== undefined && sent > rejectedAt) {
           setStatus({ badKey: a.message });
           stopAll();
-          return job.resolve({ stopped: true });
+          return finish(flight, { stopped: true });
         }
         rejectedAt ??= Date.now();
-        return job.resolve({ gaveUp: true });
+        return finish(flight, { gaveUp: true });
     }
   }
 }
@@ -202,6 +221,11 @@ async function ask(tab: number, msg: Extract<ToWorker, { type: "ask" }>): Promis
   if (cached) return { odds: cached };
   if (stopped()) return { stopped: true };
   return new Promise((resolve) => {
+    const running = active.get(msg.id);
+    if (running && (msg.context & ~running.context) === 0) {
+      running.waiters.push(resolve);
+      return;
+    }
     const key = `${tab}:${msg.id}`;
     waiting.get(key)?.resolve({ dropped: true });
     waiting.set(key, { tab, id: msg.id, input: msg.input, context: msg.context, priority: msg.priority, resolve });

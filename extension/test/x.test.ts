@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { buildInput, type Post } from "../src/filter";
-import { readFollow, readPosts, wanted } from "../src/x";
+import { contextOf, mergePost, readFollow, readPosts, wanted } from "../src/x";
 
 const load = async (name: string) => Bun.file(`${import.meta.dir}/fixtures/${name}`).text();
 const home = new Map(readPosts(await load("home.json")).map((p) => [p.id, p]));
@@ -54,6 +54,68 @@ describe("cards and notes", () => {
 
   test("a community note", () => {
     expect(get(home, "2009").note).toEqual({ text: "The photo is from 2019, not last week." });
+  });
+
+  test("X Articles, unified_card, alt text, and identity profile labels", () => {
+    const payload = JSON.stringify({
+      tweet: {
+        rest_id: "9001",
+        core: {
+          user_results: {
+            result: {
+              __typename: "User",
+              rest_id: "u1",
+              core: { screen_name: "essayist", name: "Essayist" },
+              identity_profile_labels_highlighted_label: { label: { userLabelType: "BusinessLabel", description: "DraftKings" } },
+            },
+          },
+        },
+        article: { article_results: { result: { title: "Zero-Downtime Postgres", preview_text: "How we moved 40TB." } } },
+        card: {
+          legacy: {
+            name: "unified_card",
+            binding_values: [
+              {
+                key: "unified_card",
+                value: {
+                  string_value: JSON.stringify({
+                    component_objects: { d1: { type: "details", data: { title: { content: "Card Title" } } } },
+                    destination_objects: { b1: { data: { url_data: { vanity: "example.com" } } } },
+                  }),
+                },
+              },
+            ],
+          },
+        },
+        legacy: {
+          full_text: "Wrote this up https://t.co/abc",
+          entities: {},
+          extended_entities: {
+            media: [{ type: "photo", media_url_https: "https://pbs.twimg.com/media/a.jpg", ext_alt_text: "Chart showing p99 latency" }],
+          },
+        },
+      },
+    });
+    const [p] = readPosts(payload);
+    expect(p?.article).toEqual({ title: "Zero-Downtime Postgres", preview: "How we moved 40TB." });
+    expect(p?.card).toEqual({ title: "Card Title", domain: "example.com" });
+    expect(p?.media[0]?.alt).toBe("Chart showing p99 latency");
+    expect(p?.author.badge).toEqual({ type: "BusinessLabel", text: "DraftKings" });
+    expect(contextOf(p!)).toBe(8);
+  });
+
+  test("mergePost merges context monotonically and keeps a followed reposter", () => {
+    const base = get(home, "2001");
+    const kept: Post = structuredClone(base);
+    const next: Post = structuredClone(base);
+    delete next.quote;
+    next.note = { text: "Added context." };
+    next.repostedBy = { id: "u2", handle: "stranger", name: "Stranger", bio: "", blue: false, youFollow: false };
+    kept.repostedBy = { id: "u1", handle: "friend", name: "Friend", bio: "", blue: false, youFollow: true };
+    const merged = mergePost(kept, next);
+    expect(merged.quote?.id).toBe("2002");
+    expect(merged.note).toEqual({ text: "Added context." });
+    expect(merged.repostedBy?.handle).toBe("friend");
   });
 });
 

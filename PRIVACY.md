@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated December 10, 2026_
+_Last updated December 15, 2026_
 
 Slop Goblin is a Chrome extension that hides junk posts from your X feed. It has no server
 and collects nothing for its developer: no accounts, analytics or telemetry. To judge posts it
@@ -11,23 +11,27 @@ sends them to Google, with an API key you provide. This page says exactly what g
 While filtering is on, each post you scroll past on x.com is sent to Google's
 [Gemini API](https://ai.google.dev/gemini-api/docs) to be judged, with your API key:
 
-- the post's text, when it was posted, and its view, like, reply, repost and quote counts;
-- about its author: display name, handle, bio, website, follower, following and post counts,
-  how old the account is, and its check mark, labels and affiliation as X shows them;
+- the post's text, when it was posted, and its view, like, reply, repost and quote counts (along
+  with derived ratios such as views-to-followers and replies-to-likes when notable);
+- about its author: display name, handle, bio, website, follower, following and post counts (and
+  derived posting rate or following-to-follower ratio when notable), how old the account is, and
+  its check mark, labels and affiliation as X shows them;
 - whether X marks the post as a paid partnership, as AI-generated or as possibly sensitive;
 - the handle and text of the post it replies to, if any;
 - the post it quotes, if any: its author's name, handle and the same account details, and its
   text;
 - any community note X shows on it or on the post it quotes;
-- a link card's title, description and domain, or a poll's options;
-- what media it has (photos, GIFs, the length of videos, and who X credits a video to), and the
-  addresses of up to three images, which Google fetches from X.
+- an X Article's title and preview text, a link card's title, description and domain, or a poll's
+  options;
+- what media it has (photos, GIFs, author-written image alt text, the length of videos, and who X
+  credits a video to), and the addresses of up to three images, which Google fetches from X.
 
-A post is sent once. It's sent again only if the post it replies to or quotes, or a community
-note, turns up later. These are never sent to be judged: your own posts, posts and reposts from
-people you follow, posts from accounts you've marked "Always show", posts you've let through,
-and the post a page is about. Neither are ads, nor posts X labels as a paid partnership,
-"Made with AI", a betting brand or parody: those are hidden or shown by their label alone. Only
+A post is sent once. It's sent again only if the post it replies to or quotes, an X Article, or a
+community note, turns up later. These are never sent to be judged: your own posts, posts and reposts
+from people you follow, posts from accounts you've marked "Always show", posts you've let through,
+and the post a page is about. Neither are ads, nor posts X labels as a paid partnership, "Made with
+AI", a betting brand, or a self-labeled parody (by X label, name or bio): those are hidden or shown
+by their label alone. Only
 your home feed, search, Explore, trending, and the replies on a post's page are judged. When
 someone else replies to or quotes a post that isn't sent, its text and author still go along
 with their post, as above. Nothing is sent while filtering is off.

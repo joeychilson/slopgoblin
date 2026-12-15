@@ -1,7 +1,7 @@
 // Everything specific to X: its GraphQL responses read into posts, which pages are judged, and
 // the markup the content script finds posts in. X's data is untrusted: any shape is tolerated.
 
-import type { Account, Card, Media, Post } from "./filter";
+import type { Account, Article, Card, Media, Post } from "./filter";
 
 // X's JSON has no schema worth writing down; every read below is guarded.
 type Json = any;
@@ -75,7 +75,7 @@ function readAccount(u: Json): Account | undefined {
   if (professional) a.professional = professional;
   const selfLabel = str(u.parody_commentary_fan_label);
   if (selfLabel && selfLabel !== "None") a.selfLabel = selfLabel;
-  const label = u.affiliates_highlighted_label?.label;
+  const label = u.affiliates_highlighted_label?.label ?? u.identity_profile_labels_highlighted_label?.label;
   if (isObj(label)) a.badge = { type: str(label.userLabelType) ?? "", text: str(label.description) ?? "" };
   const avatar = str(u.avatar?.image_url);
   if (avatar) a.avatar = avatar;
@@ -116,6 +116,8 @@ function readMedia(legacy: Json): Media[] {
     if (ms) item.seconds = Math.round(ms / 1000);
     const creditedTo = str(m.source_user_results?.result?.core?.screen_name);
     if (creditedTo) item.creditedTo = creditedTo;
+    const alt = str(m?.ext_alt_text)?.trim();
+    if (alt) item.alt = alt;
     media.push(item);
   }
   return media;
@@ -137,7 +139,32 @@ function readCard(card: Json): Card | undefined {
   if (domain !== undefined) out.domain = domain;
   const poll = ["choice1_label", "choice2_label", "choice3_label", "choice4_label"].flatMap((k) => values.get(k) ?? []);
   if (poll.length) out.poll = poll;
+  const unified = values.get("unified_card");
+  if (unified && !out.title && !out.poll) {
+    try {
+      const u = JSON.parse(unified);
+      const comps: Json[] = isObj(u?.component_objects) ? Object.values(u.component_objects) : [];
+      const details = comps.find((x) => x?.type === "details")?.data;
+      const dests: Json[] = isObj(u?.destination_objects) ? Object.values(u.destination_objects) : [];
+      const vanity = dests.map((x) => str(x?.data?.url_data?.vanity)).find(Boolean);
+      const ut = str(details?.title?.content);
+      const us = str(details?.subtitle?.content);
+      if (ut) out.title = ut;
+      if (vanity) out.domain = vanity;
+      else if (us) out.description = us;
+    } catch {}
+  }
+  if (!out.title && !out.description && !out.domain && !out.poll) return;
   return out;
+}
+
+function readArticle(article: Json): Article | undefined {
+  const r = article?.article_results?.result;
+  if (!isObj(r)) return;
+  const title = str(r.title)?.trim();
+  const preview = str(r.preview_text)?.trim();
+  if (!title && !preview) return;
+  return { ...(title && { title }), ...(preview && { preview }) };
 }
 
 interface Parsed {
@@ -171,6 +198,8 @@ function readPost(t: Json, r: Parsed, top: boolean): Post | undefined {
   };
   const card = readCard(t.card);
   if (card) post.card = card;
+  const article = readArticle(t.article);
+  if (article) post.article = article;
   const note = str(t.birdwatch_pivot?.subtitle?.text);
   if (note) post.note = { text: note };
   if (!top) return post;
@@ -223,7 +252,12 @@ export function readPosts(body: string): Post[] {
   for (const t of r.tweets.values()) {
     const original = unwrap(t.legacy.retweeted_status_result?.result);
     if (!isTweet(original)) originals.push(t);
-    else reposts.set(original.rest_id, { by: readAccount(t.core?.user_results?.result), promoted: r.promoted.has(t.rest_id) });
+    else {
+      const prev = reposts.get(original.rest_id);
+      const by = readAccount(t.core?.user_results?.result);
+      const promoted = r.promoted.has(t.rest_id) || !!prev?.promoted;
+      reposts.set(original.rest_id, { by: prev?.by?.youFollow ? prev.by : (by ?? prev?.by), promoted });
+    }
   }
   const posts: Post[] = [];
   for (const t of originals) {
@@ -238,24 +272,23 @@ export function readPosts(body: string): Post[] {
 }
 
 /**
- * The same post arrives again and again. Keep the copy with the most context: a newer copy wins
- * when it adds a quote, a parent or a community note. Otherwise it only refreshes what changes.
+ * The same post arrives again and again. Keep all context ever seen: merge quote, parent,
+ * community note and article monotonically, and keep a followed reposter.
  */
 export function mergePost(kept: Post, next: Post): Post {
-  if ((!kept.quote && next.quote) || (!kept.replyTo?.post && next.replyTo?.post) || (!kept.note && next.note)) {
-    if (kept.promoted) next.promoted = true;
-    next.repostedBy ??= kept.repostedBy;
-    return next;
-  }
+  if (!kept.quote && next.quote) kept.quote = next.quote;
+  if (!kept.replyTo?.post && next.replyTo?.post) kept.replyTo = next.replyTo;
+  if (!kept.note && next.note) kept.note = next.note;
+  if (!kept.article && next.article) kept.article = next.article;
   kept.counts = next.counts;
   kept.author.youFollow = next.author.youFollow;
-  if (next.repostedBy) kept.repostedBy = next.repostedBy;
+  if (next.repostedBy && !kept.repostedBy?.youFollow) kept.repostedBy = next.repostedBy;
   if (next.promoted) kept.promoted = true;
   return kept;
 }
 
 /** Which context an answer had, so a post is asked again only when later data adds some. */
-export const contextOf = (p: Post) => (p.quote ? 1 : 0) | (p.replyTo?.post ? 2 : 0) | (p.note ? 4 : 0);
+export const contextOf = (p: Post) => (p.quote ? 1 : 0) | (p.replyTo?.post ? 2 : 0) | (p.note ? 4 : 0) | (p.article ? 8 : 0);
 
 /**
  * Posts are judged where they're drawn: the home feed, search, explore and trending, and on a

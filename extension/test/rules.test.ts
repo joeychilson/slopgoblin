@@ -87,6 +87,7 @@ describe("sure things", () => {
     ["AI media X marks", { aiMedia: true }, "ai_media"],
     ["a betting brand's own account", { author: account("draftkings") }, "gambling"],
     ["a self-labeled parody", { author: account("not_a_ceo", { selfLabel: "Parody" }) }, "parody"],
+    ["a bio-declared parody account", { author: account("fake_ceo", { bio: "Parody account. Not affiliated." }) }, "parody"],
   ];
   for (const [name, extra, kind] of sure) {
     test(`${name}: hidden as ${kind} without asking`, () => {
@@ -134,6 +135,7 @@ function randomOdds(): Odds {
     left -= p;
   }
   odds.fine = left;
+  if (rand() < 0.7) odds.score = rand();
   return odds;
 }
 const randomSettings = (): Settings => ({

@@ -32,18 +32,21 @@
 
 ## The filter
 
-- One multiple-choice question per post: 25 kinds of junk in 10 groups, or `fine`. A post's score is the sum over the
-  kinds whose group is on, and it's hidden when that's over the strictness's cut (`CUTS`, fit to hide 1, 3 and 7 in
-  100 real posts). Posts Google refuses count as NSFW. Ads, and posts X labels as a paid partnership, AI media, a
-  betting brand or parody, go by the label without asking.
-- `QUESTION`, the kinds' descriptions and `describePost` are tuned with `mise run eval`. After any change, raise
-  `FILTER_VERSION`, refit `CUTS`, and update the strictness lines in `popup.ts`, the README's table and the site's demo.
-- The eval's data is real people's posts, in `eval/data/`, which git ignores: X recordings, labels
-  (`eval/LABELING.md`) and an answer cache keyed by the exact request, so an unchanged filter sends nothing. `--dry`
-  counts requests; `--misses` lists the mistakes at Balanced. The key is `GEMINI_API_KEY` in `.env.local` here.
-- Baseline, 1,221 labeled posts (136 junk, 892 real): Relaxed hides 1% of real posts and catches 78% of junk, Balanced
-  3% and 85%, Strict 7% and 92%. On a second account's feed the cuts never saw, Balanced hides 7 of 344 real posts and
-  catches 28 of 33 junk; with 33, treat ±6 points as noise. 1,907 input tokens a post: 19¢ per 1,000 on a paid key.
+- Two parallel Gemini Decision 2 (`gemini-decision-2`) questions per post: a 26-option `choice` (25 kinds of junk in 10
+  groups, or `fine`) and a 4-level `score` rubric. A post's score combines the sum over enabled kinds with the normalized
+  rubric (`sum^0.7 * (0.05 + 0.95 * score)^0.3`), and it's hidden when above the strictness's cut (`CUTS`, fit to hide 1,
+  3 and 7 in 100 real posts). Posts Google refuses count as NSFW. Ads, and posts X labels as a paid partnership, AI media,
+  a betting brand or a self-labeled parody, go by the label without asking.
+- `QUESTION`, `RUBRIC` and `describePost` are tuned with `mise run eval`. After any change, raise `FILTER_VERSION`, refit
+  `CUTS`, and update the strictness lines in `popup.ts`, the README's table and the site's demo.
+- The eval's real data stays in gitignored `eval/data/`: X recordings, labels (`eval/LABELING.md`, plus `mined.jsonl` kept
+  separate from `CUTS` fitting) and an answer cache keyed by model + request hash. `eval/synthetic.ts` holds the made-up
+  adversarial & false-positive trap suite (`--suite`). `--dry` counts requests; `--groups` breaks down recall/FPs;
+  `--misses` lists mistakes at Balanced. The key is `GEMINI_API_KEY` in `.env.local` here.
+- Baseline (Gemini Decision 2), 1,221 labeled posts (136 junk, 892 real; ROC-AUC 0.9921, PR-AUC 0.9637): Relaxed hides
+  1% of real posts and catches 86% of junk, Balanced 3% and 90%, Strict 7% and 97%. On a second account's feed, Balanced
+  hides 8 of 344 real posts (2.3%) and catches 31 of 33 junk (94%); synthetic adversarial suite catches 47/47 junk with
+  0/22 false positives. 2,131 input tokens a post: 21¢ per 1,000 on a paid key.
 
 ## Verification
 

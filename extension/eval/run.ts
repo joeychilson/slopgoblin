@@ -6,19 +6,28 @@
 //   mise run eval             tables, asking Google only about requests not yet cached
 //   mise run eval --dry       count what would be asked, and ask nothing
 //   mise run eval --misses    also list missed junk and real posts hidden at Balanced
+//   mise run eval --groups    also list per-group recall and false-positive attribution
+//   mise run eval --suite     also run the mined real hard cases and synthetic adversarial suite
 
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
-import { buildInput, CUTS, decide, DOLLARS_PER_TOKEN, junk, QUESTION, settled, type Input, type Kind, type Odds, type Post } from "../src/filter";
-import { readPosts } from "../src/x";
+import { buildInput, CUTS, decide, DOLLARS_PER_TOKEN, GROUP_IDS, junk, KINDS, MODEL, QUESTIONS, settled, textOnlyInput, type Input, type Kind, type Odds, type Post } from "../src/filter";
+import { mergePost, readPosts } from "../src/x";
+import { SYNTHETIC_CASES } from "./synthetic";
 
 const DATA = `${import.meta.dir}/data/`;
 const ODDS = `${DATA}odds.jsonl`;
-const args = new Set(Bun.argv.slice(2));
+const argv = Bun.argv.slice(2);
+const args = new Set(argv);
+const flag = (name: string) => {
+  const i = argv.indexOf(name);
+  return i >= 0 ? argv[i + 1] : undefined;
+};
+const model = flag("--model") ?? MODEL;
 const lines = (path: string) => readFileSync(path, "utf8").split("\n").filter((l) => l.trim());
 const hash = (v: unknown) => new Bun.CryptoHasher("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 24);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Posts, one copy per id: a later copy wins only by adding a quote or a parent.
+// Posts, one copy per id, merged with the extension's own mergePost.
 const posts = new Map<string, Post>();
 const seenIn: Set<string>[] = [];
 for (const file of readdirSync(DATA).filter((f) => /^x-recording-.*\.jsonl$/.test(f)).sort()) {
@@ -29,13 +38,14 @@ for (const file of readdirSync(DATA).filter((f) => /^x-recording-.*\.jsonl$/.tes
     for (const p of readPosts(entry.body)) {
       ids.add(p.id);
       const kept = posts.get(p.id);
-      if (!kept || (!kept.quote && p.quote) || (!kept.replyTo?.post && p.replyTo?.post)) posts.set(p.id, p);
+      posts.set(p.id, kept ? mergePost(kept, p) : p);
     }
   }
   seenIn.push(ids);
 }
 
 // Labels: a human's always wins; otherwise the file that sorts last.
+// `mined.jsonl` is kept separate from the unbiased feed sample so CUTS stay prevalence-calibrated.
 interface Label {
   id: string;
   verdict: "junk" | "borderline" | "fine" | "unsure";
@@ -43,10 +53,12 @@ interface Label {
   by: "claude" | "human";
 }
 const labels = new Map<string, Label>();
+const minedLabels = new Map<string, Label>();
 for (const file of readdirSync(`${DATA}labels`).filter((f) => f.endsWith(".jsonl")).sort()) {
+  const target = file === "mined.jsonl" ? minedLabels : labels;
   for (const line of lines(`${DATA}labels/${file}`)) {
     const label: Label = JSON.parse(line);
-    if (label.by === "human" || labels.get(label.id)?.by !== "human") labels.set(label.id, label);
+    if (label.by === "human" || target.get(label.id)?.by !== "human") target.set(label.id, label);
   }
 }
 
@@ -58,14 +70,22 @@ interface Case {
   tokens: number;
   refused: boolean;
 }
-const cases: Case[] = [];
-for (const label of labels.values()) {
-  const post = posts.get(label.id);
-  if (post && label.verdict !== "unsure") cases.push({ post, label, score: 0, tokens: 0, refused: false });
-}
+const toCases = (map: Map<string, Label>): Case[] => {
+  const out: Case[] = [];
+  for (const label of map.values()) {
+    const post = posts.get(label.id);
+    if (post && label.verdict !== "unsure") out.push({ post, label, score: 0, tokens: 0, refused: false });
+  }
+  return out;
+};
+const cases = toCases(labels);
+const minedCases = args.has("--suite") ? toCases(minedLabels) : [];
+const syntheticCases: Case[] = args.has("--suite")
+  ? SYNTHETIC_CASES.map((s) => ({ post: s.post, label: { id: s.id, verdict: s.verdict, cats: s.cats, by: "human" }, score: 0, tokens: 0, refused: false }))
+  : [];
 
 // Judging. No reader exemptions apply here, and the input never gets a `now`.
-const q = hash(QUESTION);
+const q = hash({ model, questions: QUESTIONS });
 const cache = new Map<string, { p: Odds | null; t: number }>();
 try {
   for (const line of lines(ODDS)) {
@@ -84,10 +104,15 @@ function apiKey() {
 let asked = 0;
 const missing: string[] = [];
 
-async function ask(c: Case, input: Input): Promise<{ p: Odds | null; t: number } | undefined> {
+async function ask(c: Case, initialInput: Input): Promise<{ p: Odds | null; t: number } | undefined> {
+  let input = initialInput;
   for (let attempt = 0; attempt < 6; attempt++) {
-    const a = await decide(input, apiKey());
+    const a = await decide(input, apiKey(), model);
     if (a.kind === "judged" || a.kind === "refused") return { p: a.kind === "judged" ? a.odds : null, t: a.tokens };
+    if (a.kind === "bad-media" && input.length > 1) {
+      input = textOnlyInput(input);
+      continue;
+    }
     if (a.kind === "wait") await sleep(a.ms);
     else if (a.kind === "failed" && a.retry) await sleep(2000 * 2 ** attempt);
     else if (a.kind === "bad-key") throw new Error(`Google rejected GEMINI_API_KEY: ${a.message}`);
@@ -116,11 +141,12 @@ async function judge(c: Case) {
   Object.assign(c, { score: answer.p ? p : 1, kind: answer.p ? kind : "nsfw", tokens: answer.t, refused: !answer.p });
 }
 
-const queue = [...cases];
-await Promise.all(Array.from({ length: 8 }, async () => { for (let c = queue.shift(); c; c = queue.shift()) await judge(c); }));
+const allToJudge = [...cases, ...minedCases, ...syntheticCases];
+const queue = [...allToJudge];
+await Promise.all(Array.from({ length: 14 }, async () => { for (let c = queue.shift(); c; c = queue.shift()) await judge(c); }));
 
 if (args.has("--dry")) {
-  console.log(`${cases.length - missing.length} of ${cases.length} cases need no request; ${missing.length} would be asked.`);
+  console.log(`${allToJudge.length - missing.length} of ${allToJudge.length} cases need no request; ${missing.length} would be asked.`);
   if (missing.length) console.log(missing.join("\n"));
   process.exit(missing.length ? 1 : 0);
 }
@@ -147,10 +173,36 @@ function table(fitOn: Case[], measure: Case[]) {
   }
 }
 
+function aucs(set: Case[]) {
+  const items = set
+    .filter((c) => c.label.verdict === "junk" || c.label.verdict === "fine")
+    .sort((a, b) => b.score - a.score);
+  const pos = items.filter((c) => c.label.verdict === "junk").length;
+  const neg = items.length - pos;
+  if (!pos || !neg) return { roc: 0, pr: 0 };
+  let tp = 0, fp = 0, roc = 0, pr = 0;
+  for (const c of items) {
+    if (c.label.verdict === "junk") {
+      tp++;
+      pr += tp / (tp + fp);
+    } else {
+      fp++;
+      roc += tp;
+    }
+  }
+  return { roc: roc / (pos * neg), pr: pr / pos };
+}
+
 const count = (set: Case[]) => `${of(set, ["junk"]).length} junk, ${of(set, ["borderline"]).length} borderline, ${of(set, ["fine"]).length} real`;
 const heldOut = (c: Case) => new Bun.CryptoHasher("sha1").update(c.post.id).digest()[0]! % 3 === 0;
+const { roc, pr } = aucs(cases);
+const balCut = fit(cases, 0.03);
+const junkCaught = of(cases, ["junk"]).filter((c) => c.score > balCut);
+const labelGroups = (cats: string[]) => new Set(cats.map((k) => (k === "ad" ? "ads" : k in KINDS ? KINDS[k as Kind].group : undefined)).filter(Boolean));
+const groupMatch = junkCaught.filter((c) => c.kind && labelGroups(c.label.cats).has(KINDS[c.kind].group)).length;
 
-console.log(`${fmt(cases.length)} labeled posts: ${count(cases)}.\n`);
+console.log(`Model: ${model}`);
+console.log(`${fmt(cases.length)} labeled posts: ${count(cases)}. ROC-AUC ${roc.toFixed(4)}, PR-AUC ${pr.toFixed(4)}, group-match ${pct(groupMatch, junkCaught.length)}% (${groupMatch}/${junkCaught.length}).\n`);
 console.log("All posts:\n  setting    cut    real hidden   junk caught   junk+borderline caught");
 table(cases, cases);
 console.log("\nHeld-out third (cuts fit on the other two thirds):");
@@ -168,6 +220,32 @@ for (const [name, , cut] of STRICTNESS) {
   console.log(`  ${name.padEnd(11)}${cut.toFixed(3)}  ${realCell.padEnd(16)}${junkCell.padEnd(15)}${pct(hidden(borderline, cut), borderline.length)}%`);
 }
 
+if (args.has("--groups")) {
+  console.log(`\nPer-group at Balanced (cut=${balCut.toFixed(3)}):`);
+  console.log("  group        junk caught    FP attributed");
+  for (const g of GROUP_IDS) {
+    const gJunk = of(cases, ["junk"]).filter((c) => labelGroups(c.label.cats).has(g));
+    const gCaught = gJunk.filter((c) => c.score > balCut).length;
+    const gFp = of(cases, ["fine"]).filter((c) => c.score > balCut && c.kind && KINDS[c.kind].group === g).length;
+    console.log(`  ${g.padEnd(13)}${`${pct(gCaught, gJunk.length)}% (${gCaught}/${gJunk.length})`.padEnd(15)}${gFp}`);
+  }
+}
+
+if (args.has("--suite")) {
+  for (const [title, set] of [["Mined real hard cases", minedCases], ["Synthetic adversarial & FP traps", syntheticCases]] as const) {
+    const [real, junkSet] = [of(set, ["fine"]), of(set, ["junk"])];
+    const r = hidden(real, balCut);
+    const j = hidden(junkSet, balCut);
+    console.log(`\n${title} at Balanced (${balCut.toFixed(3)}): junk caught ${pct(j, junkSet.length)}% (${j}/${junkSet.length}), real hidden ${pct(r, real.length)}% (${r}/${real.length}).`);
+    for (const c of junkSet.filter((x) => x.score <= balCut)) {
+      console.log(`  MISS ${c.score.toFixed(3)} (${c.kind ?? ""}) ${c.post.id} [${c.label.cats.join(",")}] @${c.post.author.handle}`);
+    }
+    for (const c of real.filter((x) => x.score > balCut)) {
+      console.log(`  FP   ${c.score.toFixed(3)} (${c.kind ?? ""}) ${c.post.id} @${c.post.author.handle} ${c.post.text.replace(/\s+/g, " ").slice(0, 70)}`);
+    }
+  }
+}
+
 // A case "settled without asking" cost no tokens: the sure things, and any refusal Google didn't bill.
 const billed = cases.filter((c) => c.tokens > 0);
 const perPost = Math.round(billed.reduce((sum, c) => sum + c.tokens, 0) / (billed.length || 1));
@@ -179,8 +257,8 @@ if (args.has("--misses")) {
   const show = (c: Case) =>
     `  ${c.score.toFixed(3)}  ${(c.kind ?? "").padEnd(15)} ${c.post.id}  ${c.label.verdict} ${c.label.cats.join(",")}  @${c.post.author.handle}  ${c.post.text.replace(/\s+/g, " ").slice(0, 80)}`;
   const byScore = (a: Case, b: Case) => b.score - a.score;
-  console.log(`\nMissed junk at Balanced (${CUTS.balanced}):`);
-  for (const c of of(cases, ["junk"]).filter((c) => c.score <= CUTS.balanced).sort(byScore)) console.log(show(c));
+  console.log(`\nMissed junk at Balanced (${balCut.toFixed(3)}):`);
+  for (const c of of(cases, ["junk"]).filter((c) => c.score <= balCut).sort(byScore)) console.log(show(c));
   console.log("\nReal posts hidden at Balanced:");
-  for (const c of of(cases, ["fine"]).filter((c) => c.score > CUTS.balanced).sort(byScore)) console.log(show(c));
+  for (const c of of(cases, ["fine"]).filter((c) => c.score > balCut).sort(byScore)) console.log(show(c));
 }

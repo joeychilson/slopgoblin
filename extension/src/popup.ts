@@ -23,9 +23,9 @@ interface Undo {
 }
 
 const LEVELS: Record<Strictness, string> = {
-  relaxed: "Hides 78% of junk and 1 in 100 real posts.",
-  balanced: "Hides 85% of junk and 3 in 100 real posts.",
-  strict: "Hides 92% of junk and 7 in 100 real posts.",
+  relaxed: "Hides 86% of junk and 1 in 100 real posts.",
+  balanced: "Hides 90% of junk and 3 in 100 real posts.",
+  strict: "Hides 97% of junk and 7 in 100 real posts.",
 };
 const STRICTNESS = Object.keys(LEVELS) as Strictness[];
 const UNDO_MS = 5000;

@@ -38,8 +38,8 @@
 
 - Two parallel Gemini Decision 2 (`gemini-decision-2`) questions per post: a 26-option `choice` (25 kinds of junk in 10
   groups, or `fine`) and a 4-level `score` rubric. A post's score combines the sum over enabled kinds with the normalized
-  rubric (`sum^0.7 * (0.05 + 0.95 * score)^0.3`), and it's hidden when above the strictness's cut (`CUTS`, fit to hide 1,
-  3 and 7 in 100 real posts on `dev`). Posts Google refuses count as NSFW. Ads and betting brands' own accounts are hidden
+  rubric (`sum^0.7 * (0.05 + 0.95 * score)^0.3`), and it's hidden when above the strictness's cut (`CUTS`, fit on `dev` to
+  hide 1, 3 and 7 in 100 real posts in a feed, with higher ones for the replies under a post, where junk is rarer). Posts Google refuses count as NSFW. Ads and betting brands' own accounts are hidden
   without asking. X's other labels (paid partnership, AI media, parody) are facts for the model: as shortcuts they hid
   real posts.
 - `QUESTION`, `RUBRIC` and `describePost` are tuned with `mise run eval`. After any change, raise `FILTER_VERSION`, refit
@@ -51,10 +51,11 @@
   `.env.local`.
 - Junk is thoughtless, whatever the topic: cover up the clip, picture or quote that isn't the author's, and if nothing of
   theirs is left, it's junk. The `recycled` text and the rubric say this, and `eval/LABELING.md` spells it out.
-- Baseline (Gemini Decision 2, `FILTER_VERSION` 3) on the `test` feed, 549 posts never tuned on (93 junk, 48 borderline,
-  408 real): Relaxed hides 1.7% of real posts and catches 71% of junk, Balanced 3.9% and 85%, Strict 9.6% and 92%;
-  average precision 0.827, from 0.753 for version 2 on the same labels. That set has now been looked at several times, so
-  the next change needs fresh posts. About 2,080 input tokens a post: 21¢ per 1,000 on a paid key.
+- Baseline (Gemini Decision 2, `FILTER_VERSION` 4) on `test`, gathered December 15, 2026. Feed, 498 posts (89 junk, 71
+  borderline, 338 real): Relaxed hides 1.5% of real posts and catches 67% of junk, Balanced 4.1% and 81%, Strict 10.9%
+  and 91%; average precision 0.877. Replies, 520 (21, 33, 466): Balanced hides 3.9% and catches 81%. The replies' totals
+  were seen before their cuts were chosen, so they flatter a little. Its authors are all new to `dev`. When it's been
+  looked at a few times, move it into `dev` and gather another. About 2,100 input tokens a post: 21¢ per 1,000.
 
 ## Verification
 

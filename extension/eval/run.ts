@@ -8,7 +8,8 @@
 //   mise run eval --dry       count what would be asked, and ask nothing
 
 import { appendFileSync, readFileSync } from "node:fs";
-import { buildInput, CUTS, decide, DOLLARS_PER_TOKEN, GROUP_IDS, GROUPS, junk, KINDS, MODEL, QUESTIONS, settled, textOnlyInput, type Group, type Input, type Kind, type Odds, type Post, type Strictness } from "../src/filter";
+import { buildInput, CUTS, decide, DOLLARS_PER_TOKEN, GROUP_IDS, GROUPS, junk, KINDS, MODEL, QUESTIONS, settled, textOnlyInput, type Group, type Input, type Kind, type Odds, type Place, type Post, type Strictness } from "../src/filter";
+import { placeOf } from "../src/x";
 import { DATA, jsonl, labels, reader, recorded, SAMPLES, type Labeled } from "./data";
 import { madeUp } from "./synthetic";
 
@@ -78,6 +79,9 @@ if (args.has("--dry")) {
 
 // Scoring
 
+/** Where the post was judged. One seen both ways counts as the feed's. */
+const placed = (c: Case): Place => { const pages = posts.get(c.post.id)?.pages; return pages?.size && [...pages].every((p) => placeOf(p) === "replies") ? "replies" : "feed"; };
+const hides = (c: Case, s: Strictness = "balanced", kinds: (k: Kind) => boolean = all) => score(c, kinds) > CUTS[placed(c)][s];
 const all = () => true;
 const score = (c: Case, hide: (k: Kind) => boolean = all) => junk(c.odds, hide).p;
 const is = (verdict: string) => (c: Case) => c.label.verdict === verdict;
@@ -103,7 +107,7 @@ function averagePrecision(set: Case[]) {
   return hits ? sum / hits : 0;
 }
 
-const strictness = Object.keys(CUTS) as Strictness[];
+const strictness = Object.keys(CUTS.feed) as Strictness[];
 const ours = judged.filter((c) => !c.label.tests);
 console.log(`${MODEL}, ${split} split, at the shipped cuts. Brackets are 95% intervals.\n`);
 for (const sample of SAMPLES) {
@@ -111,35 +115,34 @@ for (const sample of SAMPLES) {
   if (!set.length) continue;
   const [junkSet, borderline, fine] = [set.filter(is("junk")), set.filter(is("borderline")), set.filter(is("fine"))];
   console.log(`${sample}: ${junkSet.length} junk, ${borderline.length} borderline, ${fine.length} real. Average precision ${averagePrecision(set).toFixed(3)}`);
-  row("", strictness.map((s) => `${s} ${CUTS[s]}`));
-  row("real posts hidden", strictness.map((s) => rate(fine, (c) => score(c) > CUTS[s])));
-  row("junk caught", strictness.map((s) => rate(junkSet, (c) => score(c) > CUTS[s])));
-  row("borderline hidden", strictness.map((s) => rate(borderline, (c) => score(c) > CUTS[s])));
-  row("hidden posts that were real", strictness.map((s) => rate(set.filter((c) => score(c) > CUTS[s]), is("fine"))));
+  row("", strictness.map((s) => (sample === "mined" ? s : `${s} ${CUTS[sample][s]}`)));
+  row("real posts hidden", strictness.map((s) => rate(fine, (c) => hides(c, s))));
+  row("junk caught", strictness.map((s) => rate(junkSet, (c) => hides(c, s))));
+  row("borderline hidden", strictness.map((s) => rate(borderline, (c) => hides(c, s))));
+  row("hidden posts that were real", strictness.map((s) => rate(set.filter((c) => hides(c, s)), is("fine"))));
   console.log();
 }
 
-const cut = CUTS.balanced;
 const junkAll = ours.filter(is("junk"));
 console.log("By group at Balanced, every sample:");
 row("", ["junk caught", "named right", "real posts blamed"]);
 for (const g of GROUP_IDS) {
   const set = junkAll.filter((c) => groupsOf(c).has(g));
-  const caught = set.filter((c) => score(c) > cut);
+  const caught = set.filter((c) => hides(c));
   const named = (c: Case) => groupsOf(c).has(KINDS[junk(c.odds, all).kind!].group);
-  row(GROUPS[g].name, [rate(set, (c) => score(c) > cut), rate(caught, named), String(ours.filter((c) => is("fine")(c) && score(c) > cut && KINDS[junk(c.odds, all).kind!].group === g).length)]);
+  row(GROUPS[g].name, [rate(set, (c) => hides(c)), rate(caught, named), String(ours.filter((c) => is("fine")(c) && hides(c) && KINDS[junk(c.odds, all).kind!].group === g).length)]);
 }
 
 // The switches: one group off at a time, over the junk each choice leaves behind or lets through.
 const tally = { kept: [0, 0], freed: [0, 0] };
 for (const g of GROUP_IDS) {
   const hide = (k: Kind) => KINDS[k].group !== (g as Group);
-  for (const c of junkAll.filter((c) => score(c) > cut && groupsOf(c).size)) {
+  for (const c of junkAll.filter((c) => hides(c) && groupsOf(c).size)) {
     const groups = groupsOf(c);
     const t = !groups.has(g) ? undefined : groups.size > 1 ? tally.kept : tally.freed;
     if (!t) continue;
     t[1]!++;
-    if (score(c, hide) > cut === groups.size > 1) t[0]!++;
+    if (hides(c, "balanced", hide) === groups.size > 1) t[0]!++;
   }
 }
 console.log("\nSwitching off a caught post's group at Balanced:");
@@ -154,12 +157,12 @@ if (read.length) {
   row("", ["hidden", "label agrees"]);
   for (const v of ["junk", "borderline", "fine"]) {
     const set = read.filter((c) => verdicts.get(c.post.id)!.at(-1)!.verdict === v);
-    row(`reader says ${v}`, [rate(set, (c) => score(c) > cut), rate(set, is(v))]);
+    row(`reader says ${v}`, [rate(set, (c) => hides(c)), rate(set, is(v))]);
   }
 }
 
 const pairs = judged.filter((c) => c.label.tests);
-const right = new Set(pairs.filter((c) => score(c) > cut === is("junk")(c)).map((c) => c.label.id));
+const right = new Set(pairs.filter((c) => hides(c) === is("junk")(c)).map((c) => c.label.id));
 const twins = pairs.filter(is("junk"));
 console.log("\nMade-up pairs at Balanced:");
 row("junk caught", [rate(twins, (c) => right.has(c.label.id))]);
@@ -180,7 +183,7 @@ if (args.has("--misses") && split === "dev") {
   const show = (c: Case) => console.log(`  ${score(c).toFixed(3)}  ${(junk(c.odds, all).kind ?? "").padEnd(16)}${c.post.id}  ${c.label.sample}  ${c.label.cats.join(",")}  @${c.post.author.handle}  ${c.post.text.replace(/\s+/g, " ").slice(0, 90)}`);
   const byScore = (a: Case, b: Case) => score(b) - score(a);
   console.log("\nMissed junk at Balanced:");
-  junkAll.filter((c) => score(c) <= cut).sort(byScore).forEach(show);
+  junkAll.filter((c) => !hides(c)).sort(byScore).forEach(show);
   console.log("\nReal posts hidden at Balanced:");
-  ours.filter((c) => is("fine")(c) && score(c) > cut).sort(byScore).forEach(show);
+  ours.filter((c) => is("fine")(c) && hides(c)).sort(byScore).forEach(show);
 }

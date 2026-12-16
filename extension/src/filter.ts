@@ -202,10 +202,11 @@ function describePost(post: Post, when: string | undefined) {
   }
   if (post.replyTo) {
     const parent = post.replyTo.post;
+    const self = (handle?: string) => handle?.toLowerCase() === post.author.handle.toLowerCase();
     lines.push(
-      post.replyTo.handle?.toLowerCase() === post.author.handle.toLowerCase()
+      self(post.replyTo.handle)
         ? "It continues the author's own thread, after:"
-        : `It replies to @${post.replyTo.handle ?? "someone"}${parent ? ", who posted:" : "."}`,
+        : `It replies to @${post.replyTo.handle ?? "someone"}${!parent ? "." : self(parent.replyTo?.handle) ? ", who had replied to this author:" : ", who posted:"}`,
     );
     if (parent) lines.push(tagged("parent", parent.text, 600));
   }
@@ -263,7 +264,7 @@ export function textOnlyInput(input: Input): Input {
 }
 
 /** Stored with each cached answer. Raise it whenever the model, input or questions change. */
-export const FILTER_VERSION = 3;
+export const FILTER_VERSION = 4;
 
 // The questions, verbatim. Keep the key order: the eval hashes JSON.stringify of them.
 export const QUESTION = {
@@ -279,7 +280,7 @@ export const QUESTION = {
     giveaway: "Engagement-farming giveaway or contest: 'like, repost and follow to win', cash giveaways, prizes for replies, or follow trains.",
     scam: "Scam or phishing: fake support or account recovery, wallet drainers, fake login or airdrop claim links, guaranteed-return schemes, or too-good-to-be-true offers.",
     engagement_bait: "Asks for engagement as its point: 'like if', 'repost if', 'comment below', 'follow for more', 'tag someone', 'agree?', 'wrong answers only', false dichotomies ('keep one'), or prayers/likes solicited over a sad or shocking story.",
-    reply_farm: "Reply made to be seen rather than respond: generic praise ('Spot on!', 'This!'), an emoji under a viral post, or off-topic self-promotion.",
+    reply_farm: "Reply made to be seen rather than to respond: a business's praise, slogan or meme under somebody else's post, a generic line from an account that lives off replies ('Spot on!', 'Great point!'), or off-topic self-promotion. Not an ordinary person's short praise, thanks, agreement, emoji or joke.",
     clickbait: "Withholds or exaggerates to force clicks: cut-off reveal hooks, 'you won't believe', 'thank me later' over a bare link, 'RIP'/'it's over' hype, or melodramatic 🚨 framing over something minor. Not plain breaking news or security alerts.",
     bait_switch: "Hook promises something its media, link or thread doesn't deliver, or pairs an attention-grabbing caption with unrelated media.",
     bait_question: "Question, poll, deliberately wrong fact, or ranking built to provoke arguments rather than learn: 'who's more attractive', 'is $100k a good salary?', loaded hypotheticals, or tier lists of groups.",
@@ -405,9 +406,17 @@ export function junk(odds: Odds, hide: (kind: Kind) => boolean): { p: number; ki
   return { p, kind };
 }
 
-/** Hide when the score is above the cut: each is the score of the real post at that rank, so about 1, 3 and 7 in 100 real posts from strangers get hidden. */
-export const CUTS = { relaxed: 0.585, balanced: 0.428, strict: 0.28 } as const;
-export type Strictness = keyof typeof CUTS;
+/**
+ * Hide when the score is above the cut, fit so about 1, 3 and 7 in 100 strangers' real posts get hidden in a feed. Junk is
+ * about a fifth as common in the replies under a post, where those cuts would hide as many real replies as junk, so
+ * replies have their own, for about 1 in 100 at Balanced.
+ */
+export const CUTS = {
+  feed: { relaxed: 0.582, balanced: 0.406, strict: 0.294 },
+  replies: { relaxed: 0.582, balanced: 0.5, strict: 0.406 },
+} as const;
+export type Place = keyof typeof CUTS;
+export type Strictness = keyof typeof CUTS.feed;
 
 export const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/decisions";
 export const MODEL = "gemini-decision-2";

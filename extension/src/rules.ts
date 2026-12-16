@@ -1,9 +1,9 @@
 // The one place for what's hidden and what's never sent to Google. Everything here is pure:
 // a setting change re-applies everywhere at once, without a request.
 
-import { CUTS, FILTER_VERSION, junk, KINDS, settled, type Kind, type Odds, type Post } from "./filter";
+import { CUTS, FILTER_VERSION, junk, KINDS, settled, type Kind, type Odds, type Place, type Post } from "./filter";
 import type { Checked, Settings } from "./store";
-import { inScope, type Viewer } from "./x";
+import { inScope, placeOf, type Viewer } from "./x";
 
 export interface Reader {
   settings: Settings;
@@ -48,10 +48,10 @@ export function mayAsk(post: Post, r: Reader, path: string, answered: boolean): 
 }
 
 /** `kind` is the likeliest kind among the groups that are on. `possibly`: hidden only because the setting is Strict. */
-export function verdict(odds: Odds, s: Settings) {
+export function verdict(odds: Odds, s: Settings, place: Place) {
   const { p, kind } = junk(odds, (k) => s.groups[KINDS[k].group]);
-  const hide = s.enabled && !!kind && p > CUTS[s.strictness];
-  return { hide, kind, possibly: hide && p <= CUTS.balanced };
+  const hide = s.enabled && !!kind && p > CUTS[place][s.strictness];
+  return { hide, kind, possibly: hide && p <= CUTS[place].balanced };
 }
 
 /**
@@ -63,7 +63,8 @@ export function judge(post: Post, r: Reader, path: string, answer: Odds | undefi
   if (!inScope(path, post.id, post.promoted) || exempt(post, r)) return;
   const sure = sureOdds(post);
   const odds = sure?.odds ?? answer;
-  return odds && { odds, sure: sure?.kind, verdict: verdict(odds, r.settings) };
+  const place = placeOf(path);
+  return odds && { odds, sure: sure?.kind, place, verdict: verdict(odds, r.settings, place) };
 }
 
 /**
@@ -80,6 +81,6 @@ export const adHidden = (handle: string | undefined, r: Reader) =>
 /** A checked post shows in the popup's list, and counts on the badge, while it would be hidden now. */
 export function listed(entry: Checked, settings: Settings, letThrough: { has(id: string): boolean }) {
   if (letThrough.has(entry.id) || settings.trusted.includes(entry.handle.toLowerCase())) return;
-  const v = verdict(entry.odds, settings);
+  const v = verdict(entry.odds, settings, entry.place ?? "feed");
   return v.hide ? v : undefined;
 }

@@ -303,7 +303,7 @@ function viewOf(t: Target | undefined): View {
   const judged = judge(post, reader(), path, answers.get(post.id)?.odds);
   if (!judged) return NONE;
   const { verdict: v, sure } = judged;
-  report(post, judged.odds, sure);
+  report(post, judged);
   hiddenHere.set(post.id, v.hide);
   if (!v.hide || !v.kind) return NONE;
   const avatar = post.author.avatar?.startsWith(AVATARS) ? post.author.avatar : undefined;
@@ -648,9 +648,9 @@ function setSettings(next: Settings) {
 
 // The popup's list of checked posts
 
-function report(post: Post, odds: Odds, sure?: Checked["sure"]) {
+function report(post: Post, { odds, sure, place }: Pick<Checked, "odds" | "sure" | "place">) {
   // By value: a sure thing's odds are a new object on every draw.
-  const said = JSON.stringify(odds);
+  const said = JSON.stringify([odds, place]);
   if (reported.get(post.id) === said) return;
   reported.set(post.id, said);
   const { author } = post;
@@ -662,6 +662,7 @@ function report(post: Post, odds: Odds, sure?: Checked["sure"]) {
     text: post.text.slice(0, 600),
     odds,
     ...(sure && { sure }),
+    place,
     at: Date.now(),
   });
   if (outbox.length === 1) {

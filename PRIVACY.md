@@ -17,7 +17,8 @@ While filtering is on, each post you scroll past on x.com is sent to Google's
   derived posting rate or following-to-follower ratio when notable), how old the account is, and
   its check mark, labels and affiliation as X shows them;
 - whether X marks the post as a paid partnership, as AI-generated or as possibly sensitive;
-- the handle and text of the post it replies to, if any;
+- the handle and text of the post it replies to, if any, and whether that post was answering this
+  author;
 - the post it quotes, if any: its author's name, handle and the same account details, and its
   text;
 - any community note X shows on it or on the post it quotes;
@@ -52,9 +53,9 @@ it to improve its products.
   judged with, without its text, so a post isn't sent twice. They're deleted 30 days after the
   post was last seen.
 - **The popup's list**: for each post checked since Chrome started, its ID, the author's name,
-  handle and avatar address, its first 600 characters, and the model's scores (or that it's an ad or a betting brand's).
-  It's kept in Chrome's session storage, with when you last opened the popup, and cleared when
-  Chrome quits.
+  handle and avatar address, its first 600 characters, whether it was in a feed or under a post,
+  and the model's scores (or that it's an ad or a betting brand's). It's kept in Chrome's session
+  storage, with when you last opened the popup, and cleared when Chrome quits.
 - **This month's usage**: how many posts were checked and how many tokens that took.
 - **X's theme** (light, dim or dark), so the popup can match it.
 

@@ -7,7 +7,7 @@
 //            Chrome clears session storage when it quits.
 //   IndexedDB "answers" in the worker: odds by post id, pruned 30 days after last seen
 
-import { CUTS, GROUP_IDS, type Group, type Input, type Kind, type Odds, type Strictness } from "./filter";
+import { CUTS, GROUP_IDS, type Group, type Input, type Kind, type Odds, type Place, type Strictness } from "./filter";
 import type { Theme } from "./x";
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -47,7 +47,7 @@ export function readSettings(raw: unknown): Settings {
   const handles = (Array.isArray(s.trusted) ? s.trusted : []).flatMap((h) => (typeof h === "string" ? [h.replace(/^@/, "").toLowerCase()] : []));
   return {
     enabled: typeof s.enabled === "boolean" ? s.enabled : true,
-    strictness: typeof s.strictness === "string" && Object.hasOwn(CUTS, s.strictness) ? (s.strictness as Strictness) : "balanced",
+    strictness: typeof s.strictness === "string" && Object.hasOwn(CUTS.feed, s.strictness) ? (s.strictness as Strictness) : "balanced",
     groups,
     trusted: [...new Set(handles.filter((h) => /^\w+$/.test(h)))],
   };
@@ -150,6 +150,8 @@ export interface Checked {
   odds: Odds;
   /** Set for a sure thing, whose odds are `{ [sure]: 1 }`. */
   sure?: Kind;
+  /** Where it was judged. Entries kept through an update from 0.7 have none. */
+  place?: Place;
   at: number;
 }
 export const CHECKED_CAP = 3000;

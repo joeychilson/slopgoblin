@@ -268,7 +268,7 @@ function addChecked(entries: Checked[]) {
   const fresh: Checked[] = [];
   for (const e of entries) {
     const kept = byId.get(e.id);
-    if (kept) Object.assign(kept, { odds: e.odds, sure: e.sure });
+    if (kept) Object.assign(kept, { odds: e.odds, sure: e.sure, place: e.place });
     else {
       byId.set(e.id, e);
       fresh.push(e);

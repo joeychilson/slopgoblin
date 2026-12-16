@@ -173,11 +173,11 @@ describe("quotes and parents, one level deep", () => {
     expect(get(home, "2007").quote?.id).toBe("2008");
   });
 
-  test("a parent in the same response, without its own parent", () => {
+  test("a parent in the same response, with only who it was answering", () => {
     const p = get(thread, "3002");
     expect(p.replyTo?.handle).toBe("orbit_watch");
     expect(p.replyTo?.post?.id).toBe("3001");
-    expect(p.replyTo?.post?.replyTo).toBeUndefined();
+    expect(p.replyTo?.post?.replyTo).toEqual({ handle: "orbit_watch" });
   });
 
   test("a parent not in the response is joined once it's known, read on its own", () => {

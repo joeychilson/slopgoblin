@@ -5,7 +5,7 @@
 // Both send the same timelines, but the rewrite keeps a post's fields in different places. Each
 // read below tries the rewrite's place first, so a post reads the same from either.
 
-import type { Account, Article, Card, Media, Post } from "./filter";
+import type { Account, Article, Card, Media, Place, Post } from "./filter";
 
 // X's JSON has no schema worth writing down; every read below is guarded.
 type Json = any;
@@ -241,16 +241,26 @@ function readPost(t: Json, r: Parsed, top: boolean): Post | undefined {
   const quote = isTweet(quoted) ? readPost(quoted, r, false) : undefined;
   if (quote) post.quote = quote;
 
-  const parentId = str(t.reply_to_results?.rest_id) ?? str(legacy.in_reply_to_status_id_str);
-  if (parentId) {
-    post.replyTo = { id: parentId };
-    const handle = str(t.reply_to_user_results?.result?.core?.screen_name) ?? str(legacy.in_reply_to_screen_name);
-    if (handle) post.replyTo.handle = handle;
-    const parent = r.tweets.has(parentId) ? readPost(r.tweets.get(parentId), r, false) : undefined;
-    if (parent) post.replyTo.post = parent;
+  const to = answers(t);
+  if (to) {
+    post.replyTo = to;
+    const raw = r.tweets.get(to.id);
+    const parent = raw && readPost(raw, r, false);
+    if (parent) to.post = withoutParent(parent, answers(raw));
   }
   return post;
 }
+
+/** The post this one answers, by id, and its author's handle when X says. */
+function answers(t: Json): (NonNullable<Post["replyTo"]> & { id: string }) | undefined {
+  const id = str(t.reply_to_results?.rest_id) ?? str(t.legacy.in_reply_to_status_id_str);
+  if (!id) return;
+  const handle = str(t.reply_to_user_results?.result?.core?.screen_name) ?? str(t.legacy.in_reply_to_screen_name);
+  return { id, ...(handle && { handle }) };
+}
+
+/** A parent keeps only who it was answering, which shows when an author answers their own replier. */
+const withoutParent = (parent: Post, to: Post["replyTo"]): Post => (to?.handle ? { ...parent, replyTo: { handle: to.handle } } : parent);
 
 /** Every post in one GraphQL response body. A repost reads as its original, with `repostedBy` set. */
 export function readPosts(body: string): Post[] {
@@ -368,12 +378,15 @@ export function joinParents(replies: Iterable<Post>, find: (id: string) => Post 
     const parent = p.replyTo?.id && !p.replyTo.post ? find(p.replyTo.id) : undefined;
     if (!parent) continue;
     const { quote, replyTo, repostedBy, ...alone } = parent;
-    p.replyTo!.post = alone;
+    p.replyTo!.post = withoutParent(alone, replyTo);
   }
 }
 
 /** Which context an answer had, so a post is asked again only when later data adds some. */
 export const contextOf = (p: Post) => (p.quote ? 1 : 0) | (p.replyTo?.post ? 2 : 0) | (p.note ? 4 : 0) | (p.article ? 8 : 0);
+
+const OPENED = /^\/\w+\/status\/(\d+)/;
+export const placeOf = (path: string): Place => (OPENED.test(path) ? "replies" : "feed");
 
 /**
  * Posts are judged where they're drawn: the home feed, search, explore and trending, and on a
@@ -382,7 +395,7 @@ export const contextOf = (p: Post) => (p.quote ? 1 : 0) | (p.replyTo?.post ? 2 :
  */
 export function inScope(path: string, id: string, ad = false): boolean {
   if (path === "/home" || /^\/(search|explore|i\/trending)/.test(path)) return true;
-  const opened = /^\/\w+\/status\/(\d+)/.exec(path)?.[1];
+  const opened = OPENED.exec(path)?.[1];
   if (!opened || id === opened) return false;
   return ad || (/^\d+$/.test(id) && BigInt(id) > BigInt(opened));
 }

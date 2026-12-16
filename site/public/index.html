@@ -323,21 +323,21 @@ footer .fine { flex-basis: 100%; font-size: 13px; color: var(--faint); }
 <script>
 // The popup, the feed and the switches are one demo, with the extension's own cuts and wording.
 // Every account in it is made up.
-const CUTS = { relaxed: 0.394, balanced: 0.302, strict: 0.209 };
+const CUTS = { relaxed: 0.582, balanced: 0.406, strict: 0.294 };
 const TRADE = {
-  relaxed: 'Hides 71% of junk and 2 in 100 real posts.',
-  balanced: 'Hides 85% of junk and 4 in 100 real posts.',
-  strict: 'Hides 92% of junk and 10 in 100 real posts.',
+  relaxed: 'Hides 67% of junk and 2 in 100 real posts.',
+  balanced: 'Hides 81% of junk and 4 in 100 real posts.',
+  strict: 'Hides 91% of junk and 11 in 100 real posts.',
 };
 const KINDS = { ads: 'Ads', gambling: 'Gambling', grifts: 'Grifts', bait: 'Bait', ragebait: 'Ragebait', ai: 'AI slop', misleading: 'Misleading', recycled: 'Recycled', fakes: 'Fakes', nsfw: 'NSFW' };
 const POSTS = [
   { id: 1, name: 'Daily Outrage', handle: 'dailyoutrage', hue: 18, group: 'ragebait', label: 'Ragebait', p: 0.93, text: 'Gen Z really thinks showing up to work is optional now. Unbelievable.' },
   { id: 2, name: 'Priya Natarajan', handle: 'priyabuilds', hue: 300, p: 0.04, text: 'Finally finished the bookshelf. Took three weekends and one trip to urgent care, but it’s level.' },
   { id: 3, name: 'Moon Calls 🚀', handle: 'mooncalls', hue: 140, group: 'grifts', label: 'Crypto shilling', p: 0.97, text: 'This gem is about to 100x. Presale closes tonight, DM me before it’s too late.' },
-  { id: 4, name: 'Clip Vault', handle: 'clipvault', hue: 200, group: 'bait', label: 'Clickbait', p: 0.26, text: 'I didn’t know this 😱😱 wait for the end' },
+  { id: 4, name: 'Clip Vault', handle: 'clipvault', hue: 200, group: 'bait', label: 'Clickbait', p: 0.35, text: 'I didn’t know this 😱😱 wait for the end' },
   { id: 5, name: 'Metro Desk', handle: 'metrodesk', hue: 240, p: 0.08, text: 'Line 4 trains are running every 12 minutes this weekend while crews replace track north of Elm St.' },
   { id: 6, name: 'Northwind Bank', handle: 'northwindbank', hue: 215, group: 'ads', label: 'Paid promotion', sure: true, text: 'Banking that keeps up with you. Open an account in minutes.' },
-  { id: 7, name: 'Tyler | AI Growth', handle: 'tylergrowth', hue: 260, group: 'ai', label: 'AI-written', p: 0.35, text: 'AI won’t replace you. A person using AI will. Here are 10 tools that will make you unstoppable 🧵' },
+  { id: 7, name: 'Tyler | AI Growth', handle: 'tylergrowth', hue: 260, group: 'ai', label: 'AI-written', p: 0.48, text: 'AI won’t replace you. A person using AI will. Here are 10 tools that will make you unstoppable 🧵' },
   { id: 8, name: 'Poll Farm', handle: 'pollfarm', hue: 30, group: 'bait', label: 'Engagement bait', p: 0.74, text: 'Which one are you? Reply below and I’ll follow back 👇' },
 ];
 // `out`: posts in a run that was unrolled with its Show, until its Hide.

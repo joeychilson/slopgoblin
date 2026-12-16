@@ -98,6 +98,12 @@ describe("sure things", () => {
   }
 });
 
+test("a reply is held to stricter proof than a post in the feed", () => {
+  const odds: Odds = { vague: 0.46, fine: 0.54 };
+  expect(judge(post({ id: "9007199254740994" }), reader(), HOME, odds)?.verdict.hide).toBe(true);
+  expect(judge(post({ id: "9007199254740994" }), reader(), "/stranger_danger/status/9007199254740993", odds)?.verdict.hide).toBe(false);
+});
+
 test("nothing is asked when every group is off", () => {
   const groups = Object.fromEntries(GROUP_IDS.map((g) => [g, false])) as Record<Group, boolean>;
   expect(mayAsk(post(), reader({ groups }), HOME, false)).toBe(false);

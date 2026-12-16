@@ -4,8 +4,8 @@
 //   dev/    tune on these: the wording, the input, the cuts.
 //   test/   never tuned on. An author is only ever in one split, so a farm's habits can't leak.
 // The sample is how the posts were picked, so it decides what they can measure:
-//   feed     every stranger's post a home feed served, in order: real rates. Only these set CUTS.
-//   replies  the replies under opened posts, in order: real rates, for threads.
+//   feed     every stranger's post a home feed served, in order: real rates. These set the feed's CUTS.
+//   replies  the replies under opened posts, in order: real rates, for threads. With the mined replies, these set theirs.
 //   mined    found by looking for them, for the rare kinds and the hard real posts: never rates.
 // labels/reader-<n>.jsonl is the reader's own blind verdicts, a file per round. One look at a hard post is a coin
 // half in the air, so a verdict replaces the label only once two rounds have judged the post.

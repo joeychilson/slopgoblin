@@ -13,7 +13,8 @@ type Json = any;
 const isObj = (v: unknown): v is Record<string, Json> => typeof v === "object" && v !== null;
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 const unwrap = (t: Json) => (t?.__typename === "TweetWithVisibilityResults" ? t.tweet : t);
-const isTweet = (t: Json): boolean => isObj(t) && typeof t.rest_id === "string" && isObj(t.legacy);
+/** The rewrite also sends stubs of posts it has sent in full elsewhere, with an id and little else. */
+const isTweet = (t: Json) => isObj(t) && typeof t.rest_id === "string" && isObj(t.legacy) && typeof (t.details ?? t.legacy).full_text === "string";
 const iso = (v: unknown) => {
   const t = typeof v === "string" ? Date.parse(v) : Number.NaN;
   return Number.isNaN(t) ? undefined : new Date(t).toISOString();

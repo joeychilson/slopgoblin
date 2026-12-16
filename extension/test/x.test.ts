@@ -51,6 +51,7 @@ test("X's rewrite keeps a post's fields elsewhere, and reads the same", async ()
   // An account from before dated ids: numbered in order, so about when is known.
   expect(posts.get("5")!.author.createdAt).toStartWith("2007-01");
   expect(posts.get("6")).toMatchObject({ text: "Kiln opening day", repostedBy: { handle: "adapots", youFollow: true } });
+  expect(readPosts('{"a":{"__typename":"Tweet","rest_id":"2130000000000000002","legacy":{},"core":{"user_results":{"result":{"__typename":"User","core":{"screen_name":"adapots"}}}}}}')).toEqual([]);
 });
 
 describe("text", () => {

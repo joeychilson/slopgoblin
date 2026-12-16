@@ -263,7 +263,7 @@ export function textOnlyInput(input: Input): Input {
 }
 
 /** Stored with each cached answer. Raise it whenever the model, input or questions change. */
-export const FILTER_VERSION = 2;
+export const FILTER_VERSION = 3;
 
 // The questions, verbatim. Keep the key order: the eval hashes JSON.stringify of them.
 export const QUESTION = {
@@ -290,7 +290,7 @@ export const QUESTION = {
     fake_quote: "Fabricated quote or caption putting words in a real person's mouth, contradicted by a community note, the media, or clearly made-up viral framing. Real news, sports, or interview quotes (including recent events or quotes paired with a static photo) are fine.",
     miscaptioned: "Caption misdescribes attached media or link: old, staged, CGI or unrelated footage presented as new, wrong place or event, or clip framed to mean what it doesn't show. Not an obvious joke.",
     hoax: "Made-up news presented as real: death or injury hoaxes, invented events, fabricated stories—only when shown by the framing, a fresh spam/impersonator account, or a debunking community note; an unfamiliar recent claim is not a hoax.",
-    recycled: "View-farming repost of someone else's clip, meme, screenshot or story retold in third person ('streamer reveals…', 'man tries…') or one-line reaction by aggregator, clip or compilation farms, or quoting junk with zero-effort filler. Not the author's own work, news/sports/pop-culture reporters, fan accounts sharing fandom clips, or normal people reacting.",
+    recycled: "Nothing of the author's own: the words only describe, label, narrate or quote someone else's clip, picture, show or post, or pass it along with none ('streamer reveals…', a line typed out from an interview, a film clip with its title), as clip, fan, archive and meme pages do. Not the author's own work or footage, not real news, and not a post that adds an opinion, reason, joke or experience.",
     impersonator: "Poses as a real person, celebrity, or brand support account under a different handle.",
     parody: "Parody account posing as a real person or organization, by its label, bio or obviously so. Not a declared fan account.",
     bot: "Automated, spam, or high-volume content-farm account posting generic filler or slop at volume. Not a new real person or researcher sharing original work.",
@@ -301,12 +301,12 @@ export const QUESTION = {
 
 export const RUBRIC = {
   type: "score",
-  instructions: "How clearly is this post junk/slop (bait, ragebait, grift, promo, giveaway, AI slop, misleading, recycled farm, bot, or adult promo) that a reader cleaning up their X feed would want hidden? Real news, sourced quotes, good-faith opinions, jokes, fandom posts, makers, and helpful replies are level 0.",
+  instructions: "How thoughtless is this post? Thoughtless posts bait, sell, mislead, repeat a line others post, or pass along someone else's clip or quote with nothing added. Genuine posts have something of their author's in them, however short, rude or wrong: an opinion, reason, joke, experience, work of their own, or real news.",
   criteria: [
-    "Clearly fine: genuine news, quote, opinion, humor, fandom, personal update, or original work.",
-    "Mild or borderline: slightly bait-y, low-effort, or repackaged; reasonable people would disagree.",
-    "Likely junk: noticeable bait, ragebait, promo, giveaway, slop, farm repost, or funnel.",
-    "Obvious junk: blatant grift, scam, hoax, fake quote, ragebait, AI slop, clickbait, or spam.",
+    "Genuine: a thought, joke, experience, news or work of the author's own.",
+    "Thin: a little of the author's own, or an empty reaction.",
+    "Mostly thoughtless: largely bait, promotion, or someone else's content passed along.",
+    "Thoughtless: plain bait, spam, slop, a grift, or someone else's content with nothing added.",
   ],
 } as const;
 
@@ -406,7 +406,7 @@ export function junk(odds: Odds, hide: (kind: Kind) => boolean): { p: number; ki
 }
 
 /** Hide when the score is above the cut: each is the score of the real post at that rank, so about 1, 3 and 7 in 100 real posts from strangers get hidden. */
-export const CUTS = { relaxed: 0.394, balanced: 0.302, strict: 0.209 } as const;
+export const CUTS = { relaxed: 0.585, balanced: 0.428, strict: 0.28 } as const;
 export type Strictness = keyof typeof CUTS;
 
 export const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/decisions";

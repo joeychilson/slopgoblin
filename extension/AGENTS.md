@@ -35,7 +35,7 @@
 - Two parallel Gemini Decision 2 (`gemini-decision-2`) questions per post: a 26-option `choice` (25 kinds of junk in 10
   groups, or `fine`) and a 4-level `score` rubric. A post's score combines the sum over enabled kinds with the normalized
   rubric (`sum^0.7 * (0.05 + 0.95 * score)^0.3`), and it's hidden when above the strictness's cut (`CUTS`, fit to hide 1,
-  3 and 7 in 100 real posts). Posts Google refuses count as NSFW. Ads, and posts X labels as a paid partnership, AI media,
+  3 and 7 in 100 real posts on `dev`). Posts Google refuses count as NSFW. Ads, and posts X labels as a paid partnership, AI media,
   a betting brand or a self-labeled parody, go by the label without asking.
 - `QUESTION`, `RUBRIC` and `describePost` are tuned with `mise run eval`. After any change, raise `FILTER_VERSION`, refit
   `CUTS`, and update the strictness lines in `popup.ts`, the README's table and the site's demo.
@@ -44,10 +44,12 @@
   request hash. Tune on `dev` only. `--test` is for confirming a finished change: a wording that won big on `dev` once
   lost there. `eval/synthetic.jsonl` is 157 made-up pairs, junk and a fine near-twin. The key is `GEMINI_API_KEY` in
   `.env.local`.
-- Baseline (Gemini Decision 2) on the `test` feed, 549 posts never tuned on (49 junk, 50 borderline, 450 real): Relaxed
-  hides 4.2% of real posts and catches 98% of junk, Balanced 7.6% and 98%, Strict 14.7% and 100%; average precision
-  0.809. The labels are Claude's, and the reader's own line on disputed posts differs a lot from them. About 2,130 input
-  tokens a post: 21¢ per 1,000 on a paid key.
+- Junk is thoughtless, whatever the topic: cover up the clip, picture or quote that isn't the author's, and if nothing of
+  theirs is left, it's junk. The `recycled` text and the rubric say this, and `eval/LABELING.md` spells it out.
+- Baseline (Gemini Decision 2, `FILTER_VERSION` 3) on the `test` feed, 549 posts never tuned on (93 junk, 48 borderline,
+  408 real): Relaxed hides 1.7% of real posts and catches 71% of junk, Balanced 3.9% and 85%, Strict 9.6% and 92%;
+  average precision 0.827, from 0.753 for version 2 on the same labels. That set has now been looked at several times, so
+  the next change needs fresh posts. About 2,080 input tokens a post: 21¢ per 1,000 on a paid key.
 
 ## Verification
 

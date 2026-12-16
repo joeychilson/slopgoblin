@@ -4,6 +4,26 @@ Labels answer one question: **would someone who is sick of junk want this gone f
 the filter's opinion: the eval measures the filter against them. Real posts and their labels live in `eval/data/`, which
 git ignores.
 
+## The test: did the author bring anything?
+
+Junk is thoughtless. A genuine post has something of its author's in it: an opinion, a reason, analysis, a joke of their
+own, something they know or saw, news they're reporting, or their own work and life. It can be short, rude, wrong or about
+anything. Topic never decides it, and neither does the clip: the same video is junk in one post and fine in the next.
+
+| The same video of a goalkeeper's mistake, posted with | Verdict |
+| --- | --- |
+| "Goalkeeper drops the ball and the striker taps it in 😭" (says what the video shows) | `junk` `recycled` |
+| "Coach: 'We have to be better than that. That's on me.'" (pulls a quote from the clip) | `junk` `recycled` |
+| "This is crazy 😭", "Wow", or nothing at all | `borderline`, or `junk` from an account that lives off clips |
+| "He's done this three times since they changed how he sets his feet" | `fine` |
+| "That's my son. He cried the whole way home" | `fine` |
+
+So for a post built on someone else's clip, picture or words, cover that up and read what's left. If it only describes,
+labels, quotes or repeats what was covered, nobody's thought is in it: it's spam, even when it's tidy and true. Pulling the
+best lines out of a podcast, interview, stream or speech is the same thing. A quote is `fine` from whoever got it (the
+reporter in the room, the outlet whose interview it is) or with a thought attached. The author's own video with a plain description is `fine`:
+the video is what they brought.
+
 ## How a post gets its label
 
 1. Two labelers judge it separately, from what X shows: the text, the pictures, three frames of a video, the account and
@@ -86,10 +106,24 @@ the order X served them, so they give real rates; `mined` posts were searched fo
 
 ## Close calls, settled
 
-- **Someone else's clip.** `junk` when the account lives off other people's clips (an aggregator, clip page or meme farm,
-  by its name, bio or volume) or retells the clip in the third person for views, credited or not. `borderline` when a fan
-  page or a person posts it with nothing of their own. `fine` when they add a real reaction, or it's a reporter, outlet,
-  team or league covering its own beat.
+- **Someone else's clip.** The test above decides it, whoever posts it and however wholesome it is. An aggregator, clip
+  page, meme farm, fan page, archive or "on this day" account gets no benefit of the doubt, but one that adds a real
+  thought is `fine`. A reporter, outlet, team or league is `fine` when the post tells you news, and `junk` when it only
+  narrates a clip.
+- **News pages.** Passing on a fact the reader would want to know is `fine`, even with a 🚨 and no reporting of its own:
+  the fact is what it brings. Lifted quotes, clips and "X says Y" lines that aren't news are `junk` `recycled`. So is an
+  account that clips shows or speeches and types out a line from each, unless that line is itself the news.
+- **A reporter quoting someone else's show** is `borderline`: it's their beat, but not their interview.
+- **A bare reaction to an ordinary post** ("WHAT?!", "concerning", "😂😂") is `borderline` `vague` when it's empty, and
+  `fine` when it takes a side, makes a joke or could only be about that post.
+- **A bare line over bait.** Quoting bait or junk with a few words that add nothing passes it along, so it's `junk` of the
+  same kind. It's `fine` when the line is a real thought of its own, or mocks, answers or corrects what it quotes.
+  Over a clip that's only recycled, an ordinary person's bare line is `borderline`, as in the table.
+- **The same line again.** A slogan, chant, hashtag or stock joke that gets posted over and over, with nothing added ("Pineapple
+  belongs on pizza"), is `junk` `engagement_bait`, whatever the topic and whichever side: it's pointless to read twice. The same
+  opinion with a reason or a thought of its own is `fine`, and so is a short line that's the author's own.
+- **An ad dressed as a finding.** A list, study or chart whose point is the author's own product is `junk` `sponsored`.
+  A maker plainly launching their thing is `fine`.
 - **A company about itself.** News, launches, hiring and updates are `fine`. A bare slogan or ad copy is `borderline`
   `sponsored`. Someone paid to say it is `junk`.
 - **A betting brand's own account** is `junk` `gambling` whatever the post says: it's there to bring in bettors. A fan who
@@ -97,13 +131,13 @@ the order X served them, so they give real rates; `mined` posts were searched fo
 - **Satire** is `fine` when a reader would see it's a joke. It's `junk` `hoax` when only the bio says so.
 - **An account posing as** a real person or organization is `junk` `parody` when the post is in character, funny or not:
   it's a kind some readers want gone. The same account posting as itself, or a fan account X labels parody, is `fine`.
-- **A quote with no source** is `borderline` `fake_quote`, unless something shows it's made up. A known outlet or beat
-  reporter quoting someone is `fine`.
+- **A quote with no source** is `borderline` `fake_quote`, unless something shows it's made up. A beat reporter or outlet
+  quoting someone they cover is `fine`; a page lifting quotes from other people's shows is `junk` `recycled`.
 - **One line of praise** ("So good!", "Thank you for sharing") is `fine` from someone with an ordinary account, and
   `junk` `reply_farm` from one that lives off replies or sells something.
-- **A real vote** ("1 RT = 1 vote" from a team or league) is `borderline` `engagement_bait`.
+- **A real vote** ("1 RT = 1 vote") is `junk` `engagement_bait`, even from a team or league.
 - **Useful bots** (Grok answering, a news feed, a bot someone called) are `fine`.
 - **A recap that could be about anything**, with a tidy summary and a closing question over somebody's clip, is `junk`:
   `ai_text`, then `recycled`.
-- **A political jab** is `fine` when it's about what someone did or said, and `ragebait` when it's contempt for everyone on
-  a side.
+- **Politics.** News, arguments and criticism with something in them are `fine`, however blunt. `junk` `ragebait` is contempt
+  for everyone on a side, a rant that only lists enemies, or a clip of an opponent with a caption made to set people off.

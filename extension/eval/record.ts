@@ -9,8 +9,9 @@ const root = `${import.meta.dir}/..`;
 const out = `${root}/build/recorder`;
 mkdirSync(out, { recursive: true });
 cpSync(`${import.meta.dir}/recorder/manifest.json`, `${out}/manifest.json`);
+const BUILD = String(Date.now());
 for (const entry of [`${root}/src/page.ts`, `${import.meta.dir}/recorder/content.ts`, `${import.meta.dir}/recorder/background.ts`]) {
-  await Bun.build({ entrypoints: [entry], target: "browser", format: "iife", outdir: out });
+  await Bun.build({ entrypoints: [entry], target: "browser", format: "iife", outdir: out, define: { BUILD: JSON.stringify(BUILD) } });
 }
 
 const file = `${import.meta.dir}/data/x-recording-${new Date().toISOString().slice(0, 16).replace(":", "")}.jsonl`;
@@ -28,7 +29,7 @@ Bun.serve({
       for (const p of posts) ids.add(p.id);
       if (posts.length) console.log(`${ids.size} posts  +${posts.length}  ${entry.page}`);
     } else if (entry.type === "seen") appendFileSync(file, `${JSON.stringify(entry)}\n`);
-    return new Response(String(ids.size));
+    return new Response(String(ids.size), { headers: { "x-build": BUILD } });
   },
 });
 console.log(`Recorder built in ${out}\nSaving to ${file}`);

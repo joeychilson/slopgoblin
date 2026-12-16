@@ -1,7 +1,7 @@
 // Forwards what the extension's own page.ts copies (so never a direct message or chat), and which
 // posts came on screen, to the recorder's worker.
 
-import { ARTICLE, articleId, EVENT } from "../../src/x";
+import { CELL, EVENT, readCell } from "../../src/x";
 
 const forward = (entry: object) =>
   void chrome.runtime.sendMessage({ ...entry, at: Date.now(), page: location.pathname + location.search }).catch(() => {});
@@ -21,7 +21,7 @@ const noted = new Set<string>();
 const visible = new IntersectionObserver(
   (entries) => {
     for (const { isIntersecting, target } of entries) {
-      const id = isIntersecting ? articleId(target) : undefined;
+      const id = isIntersecting ? readCell(target)?.id : undefined;
       if (!id || noted.has(location.pathname + id)) continue;
       noted.add(location.pathname + id);
       forward({ type: "seen", id });
@@ -31,9 +31,9 @@ const visible = new IntersectionObserver(
 );
 const watched = new WeakSet<Element>();
 new MutationObserver(() => {
-  for (const article of document.querySelectorAll(ARTICLE)) {
-    if (watched.has(article)) continue;
-    watched.add(article);
-    visible.observe(article);
+  for (const cell of document.querySelectorAll(CELL)) {
+    if (watched.has(cell)) continue;
+    watched.add(cell);
+    visible.observe(cell);
   }
 }).observe(document.documentElement, { childList: true, subtree: true });

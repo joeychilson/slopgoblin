@@ -136,7 +136,7 @@ the order X served them, so they give real rates; `mined` posts were searched fo
 - **Miracle cures.** "This cures cancer and they hide it", cleanses and bleach are `junk`: `scam` from someone selling the
   product or protocol, `hoax` from anyone else.
 - **Asking for money.** A person's fundraiser for themselves or someone they know is `borderline` `other`. It's `junk`
-  when it's pasted under an unrelated post, or when the same plea is posted again and again.
+  when it's pasted under a post it has nothing to do with.
 - **Trading signals and funded accounts**, for gold, forex or stocks, are `guru` when they lead to a group or course, and
   `crypto` when it's coins. A personal discount code for one is `affiliate`. All are `junk`.
 - **View rings.** A small account with a bland line or an unrelated clip, quoting another like it, with hundreds of
@@ -148,6 +148,10 @@ the order X served them, so they give real rates; `mined` posts were searched fo
   quoting someone they cover is `fine`; a page lifting quotes from other people's shows is `junk` `recycled`.
 - **One line of praise** ("So good!", "Thank you for sharing") is `fine` from someone with an ordinary account, and
   `junk` `reply_farm` from one that lives off replies or sells something.
+- **A business under somebody else's post.** Its praise, slogan, logo or meme is `junk` `reply_farm`: it's there to be
+  seen. It's `fine` when it answers the post, helps, or is being talked to.
+- **Offering your work in a reply** is `fine` when the post asked for it, and `junk` `reply_farm` when it didn't.
+- **Jokes about bait** ("repost if you hate repost bait") are `fine`.
 - **A real vote** ("1 RT = 1 vote") is `junk` `engagement_bait`, even from a team or league.
 - **Useful bots** (Grok answering, a news feed, a bot someone called) are `fine`.
 - **A recap that could be about anything**, with a tidy summary and a closing question over somebody's clip, is `junk`:

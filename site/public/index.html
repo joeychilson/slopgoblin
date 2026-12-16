@@ -501,5 +501,16 @@ document.addEventListener('keydown', (e) => {
 });
 render();
 </script>
+<script>
+// Cloudflare can't add its counter or filter by country here: the domain's DNS record skips its proxy.
+// So it loads from the page, only on the live site, and not for European time zones.
+if (location.hostname === 'slopgoblin.app' && !/^(Europe|Arctic|Atlantic)\/|Nicosia|Famagusta|Ceuta/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)) {
+  const counter = document.createElement('script');
+  counter.type = 'module';
+  counter.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  counter.dataset.cfBeacon = '{"token":"dcada88b872b453ea8e95f6e31f0a455"}';
+  document.body.append(counter);
+}
+</script>
 </body>
 </html>

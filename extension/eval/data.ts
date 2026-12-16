@@ -12,7 +12,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Post } from "../src/filter";
-import { inScope, mergePost, readPosts } from "../src/x";
+import { inScope, joinParents, mergePost, readPosts } from "../src/x";
 
 export const DATA = `${import.meta.dir}/data/`;
 export const SPLITS = ["dev", "test"] as const;
@@ -60,6 +60,7 @@ export function recorded(): Map<string, Recorded> {
       }
     }
   }
+  joinParents([...posts.values()].map((r) => r.post), (id) => posts.get(id)?.post);
   return posts;
 }
 

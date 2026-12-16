@@ -10,7 +10,8 @@
   changes what X sees, throws into X's code, or delays a request.
 - X serves two sites at x.com, the old one and a rewrite (December 2026), and `x.ts` reads both: their data and their
   markup. A cell is the box around one post. On the rewrite that's the post itself, so the bar is drawn inside it and
-  its clicks must not reach X, which would open the post.
+  its clicks must not reach X, which would open the post. A page opened by its address there carries its first posts in
+  its own scripts, read as text and never run, and its list is left alone until React has it (`data-virtualized`).
 - Answers are cached; verdicts never are. IndexedDB keeps the model's odds by post id for 30 days, with
   `FILTER_VERSION`, and `rules.ts` decides from them and the settings each time, so a settings change asks Google
   nothing.

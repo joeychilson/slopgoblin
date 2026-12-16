@@ -61,7 +61,8 @@ it to improve its products.
 - **X's theme** (light, dim or dark), so the popup can match it.
 
 To read the posts on the page and whether you follow their authors, a script in X's page copies
-the data X loads for its own use and hands it to the extension's script in the same tab.
+the data X loads for its own use and hands it to the extension's script in the same tab, which
+also reads the posts X puts in the page itself.
 Anything to do with direct messages or chats is never read. That data stays in the tab's memory
 until it closes. Only what's listed above is sent or kept.
 

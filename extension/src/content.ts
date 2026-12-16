@@ -7,7 +7,7 @@ import { adHidden, anyGroupOn, exempt, judge, mayAsk, sureOdds, type Reader } fr
 import { silhouette } from "./goblin";
 import { DEFAULTS, readSettings, trust, trusting } from "./store";
 import type { Asked, Checked, Hello, Lookup, Ping, Settings, ToPopup, ToTab, ToWorker } from "./store";
-import { beside, CELL, contextOf, EVENT, inScope, mergePost, readCell, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
+import { beside, CELL, contextOf, EVENT, inScope, joinParents, mergePost, onEmbedded, readCell, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
 
 const MAX_ASKING = 4;
 const GAVE_UP_MS = 20_000;
@@ -66,31 +66,34 @@ async function send<T>(msg: ToWorker | ToPopup): Promise<T | undefined> {
 
 const guard = (work: Promise<unknown>) => void work.catch(() => !chrome.runtime?.id && teardown());
 
-// Intake: copies of X's responses from page.ts. Any script on the page can forge them, so they
-// are read as untrusted data, off the page's own call stack.
+// Intake: copies of X's responses from page.ts, and those inside the page. Any script on the page
+// can forge them, so they are read as untrusted data, off the page's own call stack.
 
-let inbox: string[] = [];
+let inbox: { url?: string; body: string }[] = [];
+
+function receive(body: string, url?: string) {
+  if (!dead && inbox.push({ url, body }) === 1) setTimeout(readInbox);
+}
 
 function onResponse(e: Event) {
   const detail = (e as CustomEvent).detail;
-  if (dead || typeof detail !== "string") return;
-  if (inbox.push(detail) === 1) setTimeout(readInbox);
+  if (typeof detail !== "string") return;
+  const nl = detail.indexOf("\n");
+  const url = detail.slice(0, nl);
+  if (wanted(url)) receive(detail.slice(nl + 1), url);
 }
 
 function readInbox() {
   const items = inbox;
   inbox = [];
   const fresh: Post[] = [];
-  for (const item of items) {
-    const nl = item.indexOf("\n");
-    const url = item.slice(0, nl);
-    const body = item.slice(nl + 1);
-    if (!wanted(url)) continue;
-    const follow = readFollow(url, body);
+  for (const { url, body } of items) {
+    const follow = url && readFollow(url, body);
     if (follow) applyFollow(follow.handle, follow.following, true);
     else for (const p of readPosts(body)) fresh.push(remember(p));
   }
   if (!fresh.length) return;
+  joinParents(posts.values(), (id) => posts.get(id));
   if (!viewer.handle) viewer = readViewer();
   void lookup(fresh);
   resyncAll();
@@ -724,6 +727,7 @@ const observer = new MutationObserver((records) => {
   const touched = new Set<HTMLElement>();
   let lost = false;
   for (const r of records) {
+    if (r.type === "attributes") lost = true;
     if (ours(r.target)) continue;
     const cell = (r.target instanceof Element ? r.target : r.target.parentElement)?.closest<HTMLElement>(CELL);
     if (cell) touched.add(cell);
@@ -808,7 +812,8 @@ function teardown() {
 }
 
 document.addEventListener(EVENT, onResponse);
-observer.observe(document, { childList: true, subtree: true });
+onEmbedded(receive);
+observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-virtualized"] });
 addEventListener("scroll", onScroll, { capture: true, passive: true });
 chrome.runtime.onMessage.addListener(onMessage);
 chrome.storage.sync.onChanged.addListener(onSettings);

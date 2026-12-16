@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { buildInput, type Post } from "../src/filter";
-import { contextOf, mergePost, readFollow, readPosts, wanted } from "../src/x";
+import { contextOf, embedded, joinParents, mergePost, readFollow, readPosts, wanted } from "../src/x";
 
 const load = async (name: string) => Bun.file(`${import.meta.dir}/fixtures/${name}`).text();
 const home = new Map(readPosts(await load("home.json")).map((p) => [p.id, p]));
@@ -179,8 +179,16 @@ describe("quotes and parents, one level deep", () => {
     expect(p.replyTo?.post?.replyTo).toBeUndefined();
   });
 
-  test("a parent not in the response leaves only the handle", () => {
-    expect(get(thread, "3003").replyTo).toEqual({ handle: "someone_else" });
+  test("a parent not in the response is joined once it's known, read on its own", () => {
+    const reply = structuredClone(get(thread, "3003"));
+    expect(reply.replyTo).toEqual({ id: "2990", handle: "someone_else" });
+    joinParents([reply], () => undefined);
+    expect(reply.replyTo!.post).toBeUndefined();
+    const parent = { ...get(home, "2001"), id: "2990" };
+    expect(parent.quote).toBeDefined();
+    joinParents([reply], (id) => (id === "2990" ? parent : undefined));
+    expect(reply.replyTo!.post).toMatchObject({ id: "2990", text: parent.text });
+    expect(reply.replyTo!.post!.quote).toBeUndefined();
   });
 });
 
@@ -212,6 +220,17 @@ describe("intake", () => {
     for (const other of ["https://api.x.com/1.1/dm/inbox.json", "https://api.x.com.example/graphql/abc/HomeTimeline", "https://example.com/https://api.x.com/graphql/abc/HomeTimeline", "http://api.x.com/graphql/abc/HomeTimeline"]) {
       expect(wanted(other)).toBe(false);
     }
+  });
+
+  test("posts inside the rewrite's own pages are read from its scripts, which are never run", async () => {
+    const text = 'A <b> "quoted" \\x3C back\\slash';
+    const compact = JSON.stringify(JSON.parse(await load("home-rewrite.json")));
+    const body = compact.replace("First bowl off the wheel", () => JSON.stringify(text).slice(1, -1));
+    const literal = JSON.stringify(body).replaceAll("<", "\\x3C");
+    const script = `($R=>$R[9].next($R[10]={kind:1,key:"abc{\\"id\\":1}",n:{data:"{\\"viewer\\":1}"},data:${literal}}))($R["tsr"]);document.currentScript.remove()`;
+    expect(embedded(script).map((b) => readPosts(b))).toEqual([readPosts(body)]);
+    expect(readPosts(body).map((p) => p.text)).toContain(text);
+    for (const broken of ["", '"{\\"', '"{\\"rest_id', '"{\\"rest_id\\"}"', `"{\\"rest_id${"\\\\".repeat(50_000)}`]) expect(embedded(broken).flatMap(readPosts)).toEqual([]);
   });
 
   test("follow and unfollow responses", () => {

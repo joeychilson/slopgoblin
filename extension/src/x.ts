@@ -242,7 +242,7 @@ function readPost(t: Json, r: Parsed, top: boolean): Post | undefined {
 
   const parentId = str(t.reply_to_results?.rest_id) ?? str(legacy.in_reply_to_status_id_str);
   if (parentId) {
-    post.replyTo = {};
+    post.replyTo = { id: parentId };
     const handle = str(t.reply_to_user_results?.result?.core?.screen_name) ?? str(legacy.in_reply_to_screen_name);
     if (handle) post.replyTo.handle = handle;
     const parent = r.tweets.has(parentId) ? readPost(r.tweets.get(parentId), r, false) : undefined;
@@ -303,6 +303,46 @@ export function readPosts(body: string): Post[] {
 }
 
 /**
+ * On the rewrite, a post, search or explore page opened by its address comes with its first posts
+ * inside it: X's scripts there hold each response as a string. They're read as text, never run.
+ */
+export function embedded(script: string): string[] {
+  const bodies: string[] = [];
+  for (let at = script.indexOf('"{\\"'); at >= 0; at = script.indexOf('"{\\"', at)) {
+    let end = at + 1;
+    while (end < script.length && script[end] !== '"') end += script[end] === "\\" ? 2 : 1;
+    const literal = script.slice(at, end + 1);
+    at = end + 1;
+    if (!literal.includes("rest_id")) continue;
+    try {
+      // A JavaScript string is JSON's but for \x escapes.
+      bodies.push(JSON.parse(literal.replace(/\\(x[\da-f]{2}|[^])/gi, (all, e: string) => (e.length === 3 ? `\\u00${e.slice(1)}` : all))));
+    } catch {}
+  }
+  return bodies;
+}
+
+/** Hands over each response in the page itself, as it loads. Pages of messages and chats are never read. */
+export function onEmbedded(found: (body: string) => void) {
+  if (/^\/(messages|i\/chat)\b/.test(location.pathname)) return;
+  const scripts = new Set<HTMLScriptElement>();
+  const read = () => {
+    for (const s of scripts) {
+      // One has all its text once something follows it, or it has run and taken itself out.
+      if (document.readyState === "loading" && s.isConnected && !s.nextSibling) continue;
+      scripts.delete(s);
+      for (const body of embedded(s.textContent ?? "")) found(body);
+    }
+  };
+  const watch = new MutationObserver((records) => {
+    for (const r of records) for (const n of r.addedNodes) if (n instanceof HTMLScriptElement && !n.src) scripts.add(n);
+    read();
+  });
+  watch.observe(document, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", () => (read(), watch.disconnect()), { once: true });
+}
+
+/**
  * The same post arrives again and again. Keep all context ever seen: merge quote, parent,
  * community note and article monotonically, and keep a followed reposter.
  */
@@ -316,6 +356,19 @@ export function mergePost(kept: Post, next: Post): Post {
   if (next.repostedBy && !kept.repostedBy?.youFollow) kept.repostedBy = next.repostedBy;
   if (next.promoted) kept.promoted = true;
   return kept;
+}
+
+/**
+ * A thread's replies can arrive without the post they answer, which X sends in another response.
+ * Gives each reply its parent once both are known, as a post read on its own.
+ */
+export function joinParents(replies: Iterable<Post>, find: (id: string) => Post | undefined) {
+  for (const p of replies) {
+    const parent = p.replyTo?.id && !p.replyTo.post ? find(p.replyTo.id) : undefined;
+    if (!parent) continue;
+    const { quote, replyTo, repostedBy, ...alone } = parent;
+    p.replyTo!.post = alone;
+  }
 }
 
 /** Which context an answer had, so a post is asked again only when later data adds some. */
@@ -335,7 +388,8 @@ export function inScope(path: string, id: string): boolean {
 // that's an item of X's list. On the rewrite it's the post itself, as one item can hold several.
 
 const OLD = '[data-testid="cellInnerDiv"]';
-const ITEM = "li[data-key]";
+/** A page X's server drew has no data-virtualized until X's own code has taken it over. Until then it's X's alone. */
+const ITEM = "ul[data-virtualized] > li[data-key]";
 const POST = '[role="article"][data-href]';
 export const CELL = `${OLD}, ${ITEM} ${POST}`;
 

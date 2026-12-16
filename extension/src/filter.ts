@@ -108,7 +108,7 @@ export interface Post {
   card?: Card;
   article?: Article;
   quote?: Post;
-  replyTo?: { handle?: string; post?: Post };
+  replyTo?: { id?: string; handle?: string; post?: Post };
   note?: { text: string };
   paidPromotion: boolean;
   aiMedia: boolean;

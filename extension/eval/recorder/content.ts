@@ -1,7 +1,7 @@
 // Forwards what the extension's own page.ts copies (so never a direct message or chat), and which
 // posts came on screen, to the recorder's worker.
 
-import { CELL, EVENT, readCell } from "../../src/x";
+import { CELL, EVENT, onEmbedded, readCell } from "../../src/x";
 
 const forward = (entry: object) =>
   void chrome.runtime.sendMessage({ ...entry, at: Date.now(), page: location.pathname + location.search }).catch(() => {});
@@ -16,6 +16,8 @@ document.addEventListener(EVENT, (e) => {
   const cut = detail.indexOf("\n");
   forward({ type: "response", url: detail.slice(0, cut), body: detail.slice(cut + 1) });
 });
+
+onEmbedded((body) => forward({ type: "response", url: "embedded", body }));
 
 const noted = new Set<string>();
 const visible = new IntersectionObserver(

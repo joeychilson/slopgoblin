@@ -39,14 +39,15 @@
   a betting brand or a self-labeled parody, go by the label without asking.
 - `QUESTION`, `RUBRIC` and `describePost` are tuned with `mise run eval`. After any change, raise `FILTER_VERSION`, refit
   `CUTS`, and update the strictness lines in `popup.ts`, the README's table and the site's demo.
-- The eval's real data stays in gitignored `eval/data/`: X recordings, labels (`eval/LABELING.md`, plus `mined.jsonl` kept
-  separate from `CUTS` fitting) and an answer cache keyed by model + request hash. `eval/synthetic.ts` holds the made-up
-  adversarial & false-positive trap suite (`--suite`). `--dry` counts requests; `--groups` breaks down recall/FPs;
-  `--misses` lists mistakes at Balanced. The key is `GEMINI_API_KEY` in `.env.local` here.
-- Baseline (Gemini Decision 2), 1,221 labeled posts (136 junk, 892 real; ROC-AUC 0.9921, PR-AUC 0.9637): Relaxed hides
-  1% of real posts and catches 86% of junk, Balanced 3% and 90%, Strict 7% and 97%. On a second account's feed, Balanced
-  hides 8 of 344 real posts (2.3%) and catches 31 of 33 junk (94%); synthetic adversarial suite catches 47/47 junk with
-  0/22 false positives. 2,131 input tokens a post: 21¢ per 1,000 on a paid key.
+- The eval's real data stays in gitignored `eval/data/`: X recordings (`mise run record`), labels by split and sample
+  (`eval/LABELING.md`, `eval/data.ts`), the reader's blind verdicts (`mise run review`) and an answer cache keyed by
+  request hash. Tune on `dev` only. `--test` is for confirming a finished change: a wording that won big on `dev` once
+  lost there. `eval/synthetic.jsonl` is 157 made-up pairs, junk and a fine near-twin. The key is `GEMINI_API_KEY` in
+  `.env.local`.
+- Baseline (Gemini Decision 2) on the `test` feed, 549 posts never tuned on (49 junk, 50 borderline, 450 real): Relaxed
+  hides 4.2% of real posts and catches 98% of junk, Balanced 7.6% and 98%, Strict 14.7% and 100%; average precision
+  0.809. The labels are Claude's, and the reader's own line on disputed posts differs a lot from them. About 2,130 input
+  tokens a post: 21¢ per 1,000 on a paid key.
 
 ## Verification
 

@@ -10,8 +10,11 @@ git ignores.
    the numbers. Neither sees the other's answer, or the filter's.
 2. Where they agree on the verdict, that's the label. Where they don't, a third look decides, and calls it `borderline` or
    `unsure` when both had a point.
-3. The reader's own blind verdicts (`mise run review`, which shows no one else's) beat both, and say how far to trust the
-   rest. Reviews from before December 15, 2026 showed Claude's label first, so they're only `dev` labels.
+3. The reader's own blind verdicts (`mise run review`, which shows no one else's) beat both once two rounds have judged
+   the post: the same answer twice is the label, and two different answers make it `borderline`. One round alone changes
+   no label, because on hard posts the reader's line moves too. It's reported beside the labels instead.
+
+"Not for me" isn't junk. A post the reader would scroll past because of its topic is `fine`, marked `notForMe`.
 
 ## Where a label goes
 

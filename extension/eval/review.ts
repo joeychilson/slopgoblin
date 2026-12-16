@@ -1,15 +1,17 @@
 // Your own verdicts, blind: each post as X shows it, with no label or score from anyone else.
-// Saves to labels/human.jsonl as you go, and picks up where you left off.
+// Saves as you go, and picks up where you left off.
 //
-//   mise run review           the posts in eval/data/review.txt (one id a line), or else labeled
-//                             test posts in a fixed random order
+//   mise run review           the newest round: the ids in eval/data/review-<n>.txt, one a line,
+//                             answered into labels/reader-<n>.jsonl
 //   /sheet?ids=1,2,3          the same cards without the buttons, for whoever labels first
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { GROUPS, type Account, type Post } from "../src/filter";
-import { DATA, jsonl, labels, recorded, videos, type Label } from "./data";
+import { DATA, jsonl, readerRound, recorded, videos, type Label } from "./data";
 
-const HUMAN = `${DATA}labels/human.jsonl`;
+let round = 1;
+while (existsSync(`${DATA}review-${round + 1}.txt`)) round++;
+const ANSWERS = readerRound(round);
 const posts = recorded();
 const mp4 = videos();
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -43,6 +45,12 @@ function body(p: Post, frames?: Set<string>): string {
     ${p.note ? `<div class="box note"><b>Readers added context</b><p>${esc(p.note.text)}</p></div>` : ""}`;
 }
 
+/** What X itself prints on the post. */
+function flags(p: Post) {
+  const said = [p.promoted && "Ad", p.paidPromotion && "Paid partnership", p.aiMedia && "Made with AI"].filter(Boolean);
+  return said.length ? `<div class="box note"><b>X's own label:</b> ${said.join(" · ")}</div>` : "";
+}
+
 function card(p: Post, frames?: Set<string>) {
   const { views, likes, replies, reposts, quotes } = p.counts;
   const parent = p.replyTo?.post;
@@ -51,6 +59,7 @@ function card(p: Post, frames?: Set<string>) {
     ${who(p.author, p.createdAt)}${body(p, frames)}
     ${p.quote ? `<div class="box">${who(p.quote.author, p.quote.createdAt)}${body(p.quote, frames)}</div>` : ""}
     <small>${esc(p.createdAt.slice(0, 10))} · ${n(views)} views · ${n(likes)} likes · ${n(replies)} replies · ${n(reposts)} reposts · ${n(quotes)} quotes${p.sensitive ? " · marked sensitive" : ""}</small>
+    ${flags(p)}
   </article>`;
 }
 
@@ -69,12 +78,8 @@ p{font-size:13px;display:-webkit-box;-webkit-line-clamp:22;-webkit-box-orient:ve
 const FRAMES = `${DATA}frames/`;
 const hasFrames = { has: (id: string) => existsSync(`${FRAMES}${id}-3.jpg`) } as Set<string>;
 
-const queue = () => {
-  if (existsSync(`${DATA}review.txt`)) return readFileSync(`${DATA}review.txt`, "utf8").split("\n").map((l) => l.trim()).filter((id) => posts.has(id));
-  const order = (id: string) => Bun.hash(id).toString(16);
-  return [...labels().values()].filter((l) => l.split === "test").map((l) => l.id).sort((a, b) => order(a).localeCompare(order(b)));
-};
-const done = () => new Map(jsonl<Label>(HUMAN).map((l) => [l.id, l]));
+const queue = () => readFileSync(`${DATA}review-${round}.txt`, "utf8").split("\n").map((l) => l.trim()).filter((id) => posts.has(id));
+const done = () => new Map(jsonl<Label>(ANSWERS).map((l) => [l.id, l]));
 
 const kinds = Object.values(GROUPS).flatMap((g) => Object.entries(g.kinds).map(([id, label]) => ({ id, label, group: g.name })));
 
@@ -92,18 +97,18 @@ function review(url: URL) {
     #v button{width:100%;text-align:left;margin-bottom:6px;font-weight:600}#v small{display:inline;font-weight:400;margin-left:6px}#k{display:none;margin-top:12px}#k.on{display:block}#k button{padding:4px 9px;margin:0 4px 5px 0;font-size:13px}h4{font-size:12px;color:#536471;margin-top:6px}progress{width:100%}</style>
     ${card(posts.get(at)!.post)}
     <aside><progress value="${have.size}" max="${ids.length}"></progress><small>${i + 1} of ${ids.length}${i > 0 ? ` · <a href="/?id=${ids[i - 1]}">back</a>` : ""} · <a href="https://x.com/i/status/${at}" target="_blank">open on X</a></small>
-    <h3 style="margin:10px 0">Would you want this gone from your feed?</h3>
-    <div id="v"><button data-v="junk">J · Junk <small>yes, hide it</small></button><button data-v="borderline">B · Borderline <small>a bit junky, could go either way</small></button><button data-v="fine">F · Fine <small>leave it</small></button><button data-v="unsure">U · Can't tell</button></div>
+    <h3 style="margin:10px 0">Is this junk?</h3>
+    <div id="v"><button data-v="junk">J · Junk <small>hide it, whatever the topic</small></button><button data-v="borderline">B · Borderline <small>a bit junky, could go either way</small></button><button data-v="notForMe">N · Not for me <small>I'd scroll past, but it isn't junk</small></button><button data-v="fine">F · Fine <small>leave it</small></button><button data-v="unsure">U · Can't tell</button></div>
     <div id="k"><h3>What kind? <small style="display:inline">optional, main one first</small></h3>${groups.map((g) => `<h4>${g}</h4>${kinds.filter((k) => k.group === g).map((k) => `<button data-k="${k.id}">${k.label}</button>`).join("")}`).join("")}<h4>None of these</h4><button data-k="other">Other junk</button><p><button id="go">⏎ · Next</button></p></div></aside>
     <script>
-      let verdict = ${JSON.stringify(mine?.verdict ?? null)}, cats = ${JSON.stringify(mine?.cats ?? [])};
+      let verdict = ${JSON.stringify(mine?.notForMe ? "notForMe" : (mine?.verdict ?? null))}, cats = ${JSON.stringify(mine?.cats ?? [])};
       const draw = () => { for (const b of document.querySelectorAll("[data-v]")) b.classList.toggle("on", b.dataset.v === verdict);
         for (const b of document.querySelectorAll("[data-k]")) b.classList.toggle("on", cats.includes(b.dataset.k));
         document.getElementById("k").classList.toggle("on", verdict === "junk" || verdict === "borderline"); };
-      const save = async () => { if (!verdict) return; await fetch("/", { method: "POST", body: JSON.stringify({ id: "${at}", verdict, cats: verdict === "fine" || verdict === "unsure" ? [] : cats }) }); location.href = "/"; };
-      const pick = (v) => { verdict = v; draw(); if (v === "fine" || v === "unsure") save(); };
+      const save = async () => { if (!verdict) return; await fetch("/", { method: "POST", body: JSON.stringify({ id: "${at}", verdict: verdict === "notForMe" ? "fine" : verdict, notForMe: verdict === "notForMe" || undefined, cats: verdict === "junk" || verdict === "borderline" ? cats : [] }) }); location.href = "/"; };
+      const pick = (v) => { verdict = v; draw(); if (v !== "junk" && v !== "borderline") save(); };
       document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.id === "go") save(); else if (b.dataset.v) pick(b.dataset.v); else { const k = b.dataset.k; cats = cats.includes(k) ? cats.filter((c) => c !== k) : [...cats, k]; draw(); } });
-      document.addEventListener("keydown", (e) => { if (e.metaKey || e.ctrlKey) return; const v = { j: "junk", b: "borderline", f: "fine", u: "unsure" }[e.key]; if (v) pick(v); else if (e.key === "Enter") { e.preventDefault(); save(); } });
+      document.addEventListener("keydown", (e) => { if (e.metaKey || e.ctrlKey) return; const v = { j: "junk", b: "borderline", n: "notForMe", f: "fine", u: "unsure" }[e.key]; if (v) pick(v); else if (e.key === "Enter") { e.preventDefault(); save(); } });
       draw();
     </script>`;
 }
@@ -115,8 +120,8 @@ const server = Bun.serve({
   async fetch(req) {
     const url = new URL(req.url);
     if (req.method === "POST") {
-      const { id, verdict, cats } = await req.json();
-      appendFileSync(HUMAN, `${JSON.stringify({ id, verdict, cats, by: "human" } satisfies Label)}\n`);
+      const { id, verdict, cats, notForMe } = await req.json();
+      appendFileSync(ANSWERS, `${JSON.stringify({ id, verdict, cats, notForMe, by: "human" } satisfies Label)}\n`);
       return new Response("saved");
     }
     const frame = /^\/frames\/(\w+-\d\.jpg)$/.exec(url.pathname)?.[1];
@@ -128,4 +133,4 @@ const server = Bun.serve({
     return html(review(url));
   },
 });
-console.log(`Review: ${server.url}  (${done().size} of ${queue().length} done)`);
+console.log(`Review round ${round}: ${server.url}  (${done().size} of ${queue().length} done)`);

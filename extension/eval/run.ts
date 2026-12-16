@@ -9,7 +9,7 @@
 
 import { appendFileSync, readFileSync } from "node:fs";
 import { buildInput, CUTS, decide, DOLLARS_PER_TOKEN, GROUP_IDS, GROUPS, junk, KINDS, MODEL, QUESTIONS, settled, textOnlyInput, type Group, type Input, type Kind, type Odds, type Post, type Strictness } from "../src/filter";
-import { DATA, jsonl, labels, recorded, SAMPLES, type Labeled } from "./data";
+import { DATA, jsonl, labels, reader, recorded, SAMPLES, type Labeled } from "./data";
 import { madeUp } from "./synthetic";
 
 const args = new Set(Bun.argv.slice(2));
@@ -145,6 +145,18 @@ for (const g of GROUP_IDS) {
 console.log("\nSwitching off a caught post's group at Balanced:");
 row("still hidden for another reason", [share(tally.kept[0]!, tally.kept[1]!)]);
 row("shown when that was the only one", [share(tally.freed[0]!, tally.freed[1]!)]);
+
+// Not a rate: the reader mostly judged posts the labelers split on, the hardest ones.
+const verdicts = reader();
+const read = ours.filter((c) => verdicts.has(c.post.id));
+if (read.length) {
+  console.log(`\nBeside the reader's own latest verdicts, on ${read.length} mostly disputed posts, at Balanced:`);
+  row("", ["hidden", "label agrees"]);
+  for (const v of ["junk", "borderline", "fine"]) {
+    const set = read.filter((c) => verdicts.get(c.post.id)!.at(-1)!.verdict === v);
+    row(`reader says ${v}`, [rate(set, (c) => score(c) > cut), rate(set, is(v))]);
+  }
+}
 
 const pairs = judged.filter((c) => c.label.tests);
 const right = new Set(pairs.filter((c) => score(c) > cut === is("junk")(c)).map((c) => c.label.id));

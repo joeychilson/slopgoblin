@@ -7,7 +7,8 @@
 //   feed     every stranger's post a home feed served, in order: real rates. Only these set CUTS.
 //   replies  the replies under opened posts, in order: real rates, for threads.
 //   mined    found by looking for them, for the rare kinds and the hard real posts: never rates.
-// labels/human.jsonl is the reader's own blind verdicts, and beats any other.
+// labels/reader-<n>.jsonl is the reader's own blind verdicts, a file per round. One look at a hard post is a coin
+// half in the air, so a verdict replaces the label only once two rounds have judged the post.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Post } from "../src/filter";
@@ -27,6 +28,8 @@ export interface Label {
   cats: string[];
   evidence?: string[];
   why?: string;
+  /** Fine, but the reader isn't interested: a matter of topic, which the filter leaves alone. */
+  notForMe?: boolean;
   by: "claude" | "human";
 }
 export interface Labeled extends Label {
@@ -71,9 +74,24 @@ export function labels(): Map<string, Labeled> {
       }
     }
   }
-  for (const l of jsonl<Label>(`${DATA}labels/human.jsonl`)) {
-    const kept = all.get(l.id);
-    if (kept) all.set(l.id, { ...kept, ...l, by: "human" });
+  for (const [id, verdicts] of reader()) {
+    const kept = all.get(id);
+    if (!kept || verdicts.length < 2) continue;
+    const last = verdicts.at(-1)!;
+    const steady = verdicts.every((v) => v.verdict === last.verdict);
+    all.set(id, { ...kept, ...last, verdict: steady ? last.verdict : "borderline", by: "human" });
+  }
+  return all;
+}
+
+export const readerRound = (n: number) => `${DATA}labels/reader-${n}.jsonl`;
+
+/** The reader's verdicts on each post, one per round, oldest first. */
+export function reader(): Map<string, Label[]> {
+  const all = new Map<string, Label[]>();
+  for (let n = 1; existsSync(readerRound(n)); n++) {
+    // A changed answer is appended, so the last line for a post is the one that counts.
+    for (const [id, l] of new Map(jsonl<Label>(readerRound(n)).map((l) => [l.id, l]))) all.set(id, [...(all.get(id) ?? []), l]);
   }
   return all;
 }

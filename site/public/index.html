@@ -14,11 +14,12 @@
 <meta property="og:image" content="https://slopgoblin.app/card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A chomping pixel goblin beside the words “Eats the junk in your X feed”.">
+<meta property="og:image:alt" content="Slop Goblin, a green pixel goblin eating a social media post.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="site.css">
+<noscript><style>.demo, .speech { display:none }</style></noscript>
 <style>
 :root {
   --bg: #fff8ee;
@@ -58,49 +59,27 @@
   }
 }
 
-* { box-sizing: border-box; }
-html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
-body { margin: 0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
-h1, h2, p, ol, ul { margin: 0; }
-ol, ul { padding: 0; list-style: none; }
-a { color: inherit; }
-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-:is(a, button):focus-visible { outline: 3px solid color-mix(in srgb, var(--navy) 60%, transparent); outline-offset: 2px; }
-@media (prefers-color-scheme: dark) { :is(a, button):focus-visible { outline-color: color-mix(in srgb, var(--yellow) 70%, transparent); } }
-.wrap { max-width: 1040px; margin-inline: auto; padding-inline: 32px; }
-.gob { display: block; image-rendering: pixelated; }
-.ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex: none; }
-
-/* The page's top is Chrome's toolbar: the extension's icon is on the right, and its popup hangs from it. */
-.toolbar .wrap { display: flex; align-items: center; gap: 18px; height: 56px; font-size: 14px; font-weight: 600; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; letter-spacing: -.01em; }
-.toolbar .gap { flex: 1; }
-.toolbar nav a { color: var(--muted); text-decoration: none; }
-.toolbar nav a:hover { color: var(--ink); }
-.action { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; transition: background .12s ease-out; }
-.action:hover, .action[aria-expanded="true"] { background: var(--well); }
-.badge { position: absolute; right: -3px; bottom: -1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 3px; background: #ff004d; color: #fff; font: 700 11px/16px system-ui; text-align: center; font-variant-numeric: tabular-nums; }
-.badge:empty { display: none; }
-
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 72px; align-items: start; }
-.copy { padding-top: 92px; }
-h1 { font-size: clamp(42px, 6vw, 66px); line-height: 1; font-weight: 750; letter-spacing: -.04em; text-wrap: balance; }
-.lead { margin-top: 22px; max-width: 29em; font-size: 19px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
-.get { margin-top: 34px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; font-size: 14px; color: var(--muted); }
-.button { display: inline-block; padding: 13px 22px; background: var(--yellow); color: var(--navy); font-weight: 750; font-size: 16px; text-decoration: none; clip-path: var(--pix); transition: transform .12s ease-out; }
-.button:hover { transform: translateY(-1px); }
-.button:active { transform: translateY(1px); }
-.try { margin-top: 14px; font-size: 13.5px; color: var(--muted); text-align: center; }
-
 /* The popup, drawn to the extension's own measures. */
-.popup { position: relative; width: 360px; margin-top: 6px; overflow: hidden; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 14px 44px rgb(29 43 83 / .2); transform-origin: top right; transition: opacity .16s ease-out, transform .16s var(--ease-out); }
-@media (prefers-color-scheme: dark) { .popup { box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 14px 44px rgb(0 0 0 / .5); } }
-.popup[hidden] { display: block; opacity: 0; transform: scale(.96) translateY(-6px); pointer-events: none; visibility: hidden; transition: opacity .16s ease-out, transform .16s var(--ease-out), visibility 0s .16s; }
-html:not(.js) :is(.popup, .demo, .try) { display: none; }
-.top { display: flex; align-items: center; gap: 10px; padding: 14px 14px 6px; }
-.top h2 { font-size: 21px; line-height: 1; font-weight: 700; letter-spacing: -.02em; }
-.rows { height: 368px; overflow: auto; padding: 2px 10px 12px; scrollbar-width: thin; }
+.popup { width: 100%; max-width: 360px; overflow: hidden; border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
+.top { display: flex; align-items: center; gap: 4px; height: 59px; padding: 14px 12px 8px 14px; }
+.goblin { position: relative; width: 44px; height: 32px; margin: -4px 8px 0 0; flex: none; }
+.top h3 { font-size: 20px; line-height: 23px; letter-spacing: -.02em; margin-right: auto; }
+.ib { padding: 6px; color: var(--muted); display: flex; }
+.ib:hover { color: var(--ink); }
+.sw { position: relative; width: 38px; height: 22px; margin-left: 2px; flex: none; }
+.play .sw:focus-visible { outline-offset: 2px; }
+.sw::before, .sw::after { content: ""; position: absolute; inset: 0; background: light-dark(#1d2b5338, #ffffff33); clip-path: var(--pix); transition: background .16s ease-out, translate .16s ease-out; }
+.sw::after { inset: 4px auto 4px 4px; width: 14px; background: #fff; }
+.sw[aria-checked="true"]::before { background: light-dark(var(--navy), var(--yellow)); }
+.sw[aria-checked="true"]::after { translate: 16px; background: light-dark(#fff, var(--navy)); }
+#options { height: var(--panel); overflow: auto; }
+#options h4 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin: 6px 16px; color: var(--muted); }
+#kinds li { display: flex; align-items: center; margin: 0 16px; gap: 12px; height: 39px; font-weight: 600; }
+#kinds li::before { content: ""; width: 8px; height: 8px; background: var(--gc); }
+#kinds .sw { margin-left: auto; }
+.rows { height: calc(var(--panel) - 147px); overflow: auto; padding: 2px 10px 16px; scrollbar-width: thin; }
 .row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) 26px; gap: 10px; padding: 10px 6px 10px 8px; border-radius: 6px; }
+.rows::after { content: ""; position: sticky; bottom: -16px; display: block; height: 38px; margin-top: -38px; background: linear-gradient(transparent, var(--bg) 76%); pointer-events: none; }
 .row.open { background: var(--hover); }
 .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 13px system-ui; color: #fff; background: oklch(.7 .1 var(--h)); }
 .nm { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -108,7 +87,7 @@ html:not(.js) :is(.popup, .demo, .try) { display: none; }
 .grp:first-child { margin-top: 2px; }
 .grp .n { color: var(--faint); font-weight: 600; }
 .tx { font-size: 13px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.more { display: grid; place-items: center; height: 22px; color: var(--faint); border-radius: 4px; }
+.more { display: grid; place-items: center; height: 22px; color: var(--muted); border-radius: 4px; }
 .more:hover, .row.open .more { color: var(--ink); background: var(--well); }
 .more svg { fill: currentColor; }
 .menu { position: absolute; z-index: 5; right: 6px; top: 36px; min-width: 220px; max-width: calc(100% - 12px); padding: 4px; background: var(--menu); border: 2px solid var(--menu-line); border-radius: 4px; box-shadow: 4px 4px 0 var(--menu-shadow); }
@@ -122,33 +101,24 @@ html:not(.js) :is(.popup, .demo, .try) { display: none; }
 .seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; background: rgb(255 255 255 / .1); clip-path: var(--pix); }
 .seg .pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); background: var(--yellow); clip-path: var(--pix); transform: translateX(calc(var(--level) * 100%)); transition: transform .18s var(--ease-out); }
 .seg button { position: relative; padding: 7px 0; font-weight: 600; font-size: 13.5px; color: var(--dock-muted); transition: color .18s ease-out; }
+.seg button:focus-visible { outline-color: #5c91ff; }
 .seg button[aria-pressed="true"] { color: var(--navy); }
 .trade { margin-top: 9px; min-height: 1.4em; font-size: 12.5px; line-height: 1.4; color: var(--dock-muted); text-align: center; text-wrap: balance; }
 
 .chomp .gob-idle { animation: chomp-idle .5s steps(1) 1; }
 .chomp .gob-chomp { animation: chomp .5s steps(1) 1; }
 .gob-chomp { visibility: hidden; }
-.goblin { position: relative; }
 .goblin svg { position: absolute; inset: 0; }
 @keyframes chomp { 0%, 50% { visibility: visible; } 25%, 75%, 100% { visibility: hidden; } }
 @keyframes chomp-idle { 0%, 50% { visibility: hidden; } 25%, 75%, 100% { visibility: visible; } }
 
-section.beat { margin-top: 140px; }
-.beat .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 560px; column-gap: 64px; align-items: start; }
-h2.title { font-size: clamp(30px, 3.6vw, 40px); line-height: 1.08; font-weight: 750; letter-spacing: -.03em; text-wrap: balance; }
-.beat p.say { margin-top: 16px; font-size: 17px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; max-width: 26em; }
-.kinds { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 8px; }
-.kinds button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; background: var(--well); font-size: 14px; font-weight: 600; clip-path: var(--pix); transition: opacity .15s ease-out; }
-.kinds button::before { content: ""; width: 8px; height: 8px; background: var(--gc); }
-.kinds button[aria-pressed="false"] { opacity: .42; }
-.kinds-note { margin-top: 12px; font-size: 13.5px; color: var(--muted); }
-
 /* The feed, in X's own colors and measures. */
-.feed { background: var(--x-bg); color: var(--x-ink); border-radius: 16px; box-shadow: 0 0 0 1px var(--x-line), 0 14px 44px rgb(29 43 83 / .12); overflow: hidden; font-size: 15px; line-height: 20px; }
+.feed { width: 100%; max-height: var(--panel); scrollbar-width: thin; background: var(--x-bg); color: var(--x-ink); border-radius: 12px; overflow: auto; font-size: 15px; line-height: 20px; }
 .post { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--x-line); }
 .post:last-child { border-bottom: 0; }
 .post .av { width: 40px; height: 40px; font-size: 15px; }
 .post .who { color: var(--x-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.post img { margin-top: 6px; }
 .post .who b { color: var(--x-ink); font-weight: 700; }
 .post .tx { color: var(--x-ink); font-size: 15px; line-height: 20px; -webkit-line-clamp: unset; display: block; margin-top: 2px; }
 .post.folded { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 16px; width: 100%; text-align: left; color: var(--x-gray); font-size: 14px; }
@@ -170,25 +140,6 @@ h2.title { font-size: clamp(30px, 3.6vw, 40px); line-height: 1.08; font-weight: 
 .bar button:hover { text-decoration: underline; }
 .bar .end { margin-left: auto; }
 
-.setup .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px; }
-.steps { margin-top: 26px; counter-reset: step; display: grid; gap: 14px; font-size: 17px; }
-.steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: baseline; counter-increment: step; }
-.steps li::before { content: counter(step); display: grid; place-items: center; width: 26px; height: 26px; background: var(--navy); color: var(--yellow); font-weight: 750; font-size: 14px; clip-path: var(--pix); }
-.steps a { font-weight: 600; text-underline-offset: 3px; }
-.setup .get { margin-top: 30px; }
-.facts { display: grid; gap: 28px; padding-top: 6px; }
-.facts h3 { margin: 0 0 6px; font-size: 13px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.facts p { font-size: 16px; color: var(--ink-2); }
-.facts a { font-weight: 600; text-underline-offset: 3px; }
-
-footer { margin-top: 140px; padding-block: 28px 40px; font-size: 14px; color: var(--muted); }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-footer nav { display: flex; gap: 20px; margin-left: auto; }
-footer a { text-decoration: none; }
-footer a:hover { color: var(--ink); }
-footer .made a { color: var(--ink); font-weight: 600; }
-footer .fine { flex-basis: 100%; font-size: 13px; color: var(--faint); }
-
 .g-ads { --gc: oklch(var(--gc-l) var(--gc-c) 145); }
 .g-gambling { --gc: oklch(var(--gc-l) var(--gc-c) 95); }
 .g-grifts { --gc: oklch(var(--gc-l) var(--gc-c) 60); }
@@ -200,126 +151,186 @@ footer .fine { flex-basis: 100%; font-size: 13px; color: var(--faint); }
 .g-fakes { --gc: oklch(var(--gc-l) var(--gc-c) 265); }
 .g-nsfw { --gc: var(--muted); }
 
-@media (max-width: 960px) {
-  .hero, .beat .wrap, .setup .wrap { grid-template-columns: minmax(0, 1fr); }
-  .copy { padding-top: 48px; }
-  .hero > .aside { margin-top: 40px; }
-  .popup { margin-inline: auto; }
-  .beat .feed { margin-top: 36px; }
-  .facts { margin-top: 48px; }
-  section.beat, footer { margin-top: 96px; }
+body { background: url(cave.png) center bottom / 100% min(29vw, 500px) no-repeat; image-rendering: pixelated; }
+main.wrap, footer .wrap { max-width: 1000px; }
+#demo { padding-top: 42px; }
+.title { font: clamp(48px, 5vw, 68px)/.95 var(--arcade); }
+#demo-title { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.intro, .hint { text-align: center; text-wrap: balance; color: var(--soft); }
+.intro { margin: 14px 0 36px; font-size: 18px; }
+.hint { margin-top: 24px; font-size: 15px; }
+.hint b { color: var(--cream); }
+.play { --focus: light-dark(#3e41d8, var(--gold)); --panel: 488px; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: clamp(22px, 4vw, 60px); align-items: start; }
+.play :focus-visible { outline-color: var(--focus); outline-offset: -3px; }
+#setup { margin-top: 84px; padding-block: 48px 90px; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; }
+.steps { margin: 32px 0; counter-reset: step; display: grid; gap: 18px; font-size: 18px; }
+.steps li { display: grid; grid-template-columns: 30px 1fr; gap: 14px; align-items: baseline; counter-increment: step; }
+.steps li::before { content: counter(step); text-align: center; background: #392f59; color: var(--gold); font: 26px/30px var(--arcade); clip-path: var(--pix); }
+#setup a:not(.button) { color: var(--gold); }
+#setup .button { margin-left: 4px; }
+#setup small { display: block; margin-top: 12px; color: var(--soft); }
+.facts h3 { margin-bottom: 5px; font: 31px/1 var(--arcade); }
+.facts p { line-height: 1.6; color: var(--soft); }
+.facts p + h3 { margin-top: 24px; }
+footer { color: #b3adc9; font-size: 14px; padding-bottom: 70px; }
+footer .wrap { flex-wrap: wrap; gap: 8px 24px; }
+footer span { margin-right: auto; }
+footer a { color: var(--cream); }
+footer p { flex-basis: 100%; font-size: 13px; }
+
+@media (max-width: 1480px) {
+  body { background-size: 100% min(24vw, 280px); }
+  footer .wrap { justify-content: center; max-width: 66vw; text-align: center; }
+  footer span { margin: 0; }
 }
-@media (max-width: 420px) {
-  .wrap { padding-inline: 18px; }
-  .popup { width: 100%; }
-  .toolbar nav { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before { transition: none !important; animation: none !important; }
+@media (max-width: 850px) {
+  body { background-size: 100% auto; }
+  .play { --panel: 430px; }
+  .feed { max-height: none; }
+  .play, #setup { grid-template-columns: minmax(0, 1fr); }
+  .play { justify-items: center; }
+  #demo { padding-top: 24px; }
+  .title { font-size: min(13vw, 50px); }
+  #demo-title { gap: 16px; }
+  .intro { font-size: 16px; margin-bottom: 24px; }
+  .hint { font-size: 14px; margin-top: 18px; }
+  #setup { margin-top: 38px; gap: 44px; padding-bottom: 60px; }
+  .steps { font-size: 17px; margin: 24px 0; gap: 12px; }
+  footer span { flex-basis: 100%; }
 }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="g-idle" viewBox="0 0 22 16"><rect x="0" y="0" width="1" height="1" fill="#1b2a12"/><rect x="21" y="0" width="1" height="1" fill="#1b2a12"/><rect x="0" y="1" width="2" height="1" fill="#1b2a12"/><rect x="20" y="1" width="2" height="1" fill="#1b2a12"/><rect x="1" y="2" width="1" height="1" fill="#1b2a12"/><rect x="2" y="2" width="1" height="1" fill="#5fb83a"/><rect x="3" y="2" width="1" height="1" fill="#1b2a12"/><rect x="8" y="2" width="6" height="1" fill="#1b2a12"/><rect x="18" y="2" width="1" height="1" fill="#1b2a12"/><rect x="19" y="2" width="1" height="1" fill="#5fb83a"/><rect x="20" y="2" width="1" height="1" fill="#1b2a12"/><rect x="1" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="3" width="1" height="1" fill="#d9707f"/><rect x="3" y="3" width="1" height="1" fill="#5fb83a"/><rect x="4" y="3" width="1" height="1" fill="#1b2a12"/><rect x="6" y="3" width="2" height="1" fill="#1b2a12"/><rect x="8" y="3" width="2" height="1" fill="#a6e872"/><rect x="10" y="3" width="4" height="1" fill="#5fb83a"/><rect x="14" y="3" width="2" height="1" fill="#1b2a12"/><rect x="17" y="3" width="1" height="1" fill="#1b2a12"/><rect x="18" y="3" width="1" height="1" fill="#5fb83a"/><rect x="19" y="3" width="1" height="1" fill="#d9707f"/><rect x="20" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="4" width="1" height="1" fill="#d9707f"/><rect x="4" y="4" width="1" height="1" fill="#5fb83a"/><rect x="5" y="4" width="1" height="1" fill="#1b2a12"/><rect x="6" y="4" width="2" height="1" fill="#5fb83a"/><rect x="8" y="4" width="1" height="1" fill="#a6e872"/><rect x="9" y="4" width="7" height="1" fill="#5fb83a"/><rect x="16" y="4" width="1" height="1" fill="#1b2a12"/><rect x="17" y="4" width="1" height="1" fill="#5fb83a"/><rect x="18" y="4" width="1" height="1" fill="#d9707f"/><rect x="19" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="5" width="1" height="1" fill="#1b2a12"/><rect x="4" y="5" width="1" height="1" fill="#d9707f"/><rect x="5" y="5" width="12" height="1" fill="#5fb83a"/><rect x="17" y="5" width="1" height="1" fill="#d9707f"/><rect x="18" y="5" width="1" height="1" fill="#1b2a12"/><rect x="4" y="6" width="1" height="1" fill="#1b2a12"/><rect x="5" y="6" width="12" height="1" fill="#5fb83a"/><rect x="17" y="6" width="1" height="1" fill="#1b2a12"/><rect x="4" y="7" width="1" height="1" fill="#1b2a12"/><rect x="5" y="7" width="1" height="1" fill="#5fb83a"/><rect x="6" y="7" width="3" height="1" fill="#1b2a12"/><rect x="9" y="7" width="4" height="1" fill="#5fb83a"/><rect x="13" y="7" width="3" height="1" fill="#1b2a12"/><rect x="16" y="7" width="1" height="1" fill="#5fb83a"/><rect x="17" y="7" width="1" height="1" fill="#1b2a12"/><rect x="4" y="8" width="1" height="1" fill="#1b2a12"/><rect x="5" y="8" width="1" height="1" fill="#5fb83a"/><rect x="6" y="8" width="3" height="1" fill="#fff3b0"/><rect x="9" y="8" width="1" height="1" fill="#1b2a12"/><rect x="10" y="8" width="2" height="1" fill="#5fb83a"/><rect x="12" y="8" width="1" height="1" fill="#1b2a12"/><rect x="13" y="8" width="3" height="1" fill="#fff3b0"/><rect x="16" y="8" width="1" height="1" fill="#5fb83a"/><rect x="17" y="8" width="1" height="1" fill="#1b2a12"/><rect x="4" y="9" width="1" height="1" fill="#1b2a12"/><rect x="5" y="9" width="1" height="1" fill="#5fb83a"/><rect x="6" y="9" width="2" height="1" fill="#fff3b0"/><rect x="8" y="9" width="1" height="1" fill="#1b1b1b"/><rect x="9" y="9" width="4" height="1" fill="#5fb83a"/><rect x="13" y="9" width="2" height="1" fill="#fff3b0"/><rect x="15" y="9" width="1" height="1" fill="#1b1b1b"/><rect x="16" y="9" width="1" height="1" fill="#5fb83a"/><rect x="17" y="9" width="1" height="1" fill="#1b2a12"/><rect x="4" y="10" width="1" height="1" fill="#1b2a12"/><rect x="5" y="10" width="1" height="1" fill="#5fb83a"/><rect x="6" y="10" width="2" height="1" fill="#fff3b0"/><rect x="8" y="10" width="1" height="1" fill="#1b1b1b"/><rect x="9" y="10" width="4" height="1" fill="#5fb83a"/><rect x="13" y="10" width="2" height="1" fill="#fff3b0"/><rect x="15" y="10" width="1" height="1" fill="#1b1b1b"/><rect x="16" y="10" width="1" height="1" fill="#5fb83a"/><rect x="17" y="10" width="1" height="1" fill="#1b2a12"/><rect x="4" y="11" width="1" height="1" fill="#1b2a12"/><rect x="5" y="11" width="1" height="1" fill="#3f8a28"/><rect x="6" y="11" width="10" height="1" fill="#5fb83a"/><rect x="16" y="11" width="1" height="1" fill="#3f8a28"/><rect x="17" y="11" width="1" height="1" fill="#1b2a12"/><rect x="4" y="12" width="1" height="1" fill="#1b2a12"/><rect x="5" y="12" width="1" height="1" fill="#3f8a28"/><rect x="6" y="12" width="10" height="1" fill="#5a1626"/><rect x="16" y="12" width="1" height="1" fill="#3f8a28"/><rect x="17" y="12" width="1" height="1" fill="#1b2a12"/><rect x="4" y="13" width="1" height="1" fill="#1b2a12"/><rect x="5" y="13" width="1" height="1" fill="#3f8a28"/><rect x="6" y="13" width="1" height="1" fill="#5a1626"/><rect x="7" y="13" width="1" height="1" fill="#fffaf0"/><rect x="8" y="13" width="1" height="1" fill="#5a1626"/><rect x="9" y="13" width="1" height="1" fill="#fffaf0"/><rect x="10" y="13" width="2" height="1" fill="#5a1626"/><rect x="12" y="13" width="1" height="1" fill="#fffaf0"/><rect x="13" y="13" width="1" height="1" fill="#5a1626"/><rect x="14" y="13" width="1" height="1" fill="#fffaf0"/><rect x="15" y="13" width="1" height="1" fill="#5a1626"/><rect x="16" y="13" width="1" height="1" fill="#3f8a28"/><rect x="17" y="13" width="1" height="1" fill="#1b2a12"/><rect x="5" y="14" width="1" height="1" fill="#1b2a12"/><rect x="6" y="14" width="1" height="1" fill="#3f8a28"/><rect x="7" y="14" width="6" height="1" fill="#5fb83a"/><rect x="13" y="14" width="1" height="1" fill="#fffaf0"/><rect x="14" y="14" width="1" height="1" fill="#5fb83a"/><rect x="15" y="14" width="1" height="1" fill="#3f8a28"/><rect x="16" y="14" width="1" height="1" fill="#1b2a12"/><rect x="6" y="15" width="10" height="1" fill="#1b2a12"/></symbol><symbol id="g-chomp" viewBox="0 0 22 16"><rect x="0" y="0" width="1" height="1" fill="#1b2a12"/><rect x="21" y="0" width="1" height="1" fill="#1b2a12"/><rect x="0" y="1" width="2" height="1" fill="#1b2a12"/><rect x="20" y="1" width="2" height="1" fill="#1b2a12"/><rect x="1" y="2" width="1" height="1" fill="#1b2a12"/><rect x="2" y="2" width="1" height="1" fill="#5fb83a"/><rect x="3" y="2" width="1" height="1" fill="#1b2a12"/><rect x="8" y="2" width="6" height="1" fill="#1b2a12"/><rect x="18" y="2" width="1" height="1" fill="#1b2a12"/><rect x="19" y="2" width="1" height="1" fill="#5fb83a"/><rect x="20" y="2" width="1" height="1" fill="#1b2a12"/><rect x="1" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="3" width="1" height="1" fill="#d9707f"/><rect x="3" y="3" width="1" height="1" fill="#5fb83a"/><rect x="4" y="3" width="1" height="1" fill="#1b2a12"/><rect x="6" y="3" width="2" height="1" fill="#1b2a12"/><rect x="8" y="3" width="2" height="1" fill="#a6e872"/><rect x="10" y="3" width="4" height="1" fill="#5fb83a"/><rect x="14" y="3" width="2" height="1" fill="#1b2a12"/><rect x="17" y="3" width="1" height="1" fill="#1b2a12"/><rect x="18" y="3" width="1" height="1" fill="#5fb83a"/><rect x="19" y="3" width="1" height="1" fill="#d9707f"/><rect x="20" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="4" width="1" height="1" fill="#d9707f"/><rect x="4" y="4" width="1" height="1" fill="#5fb83a"/><rect x="5" y="4" width="1" height="1" fill="#1b2a12"/><rect x="6" y="4" width="2" height="1" fill="#5fb83a"/><rect x="8" y="4" width="1" height="1" fill="#a6e872"/><rect x="9" y="4" width="7" height="1" fill="#5fb83a"/><rect x="16" y="4" width="1" height="1" fill="#1b2a12"/><rect x="17" y="4" width="1" height="1" fill="#5fb83a"/><rect x="18" y="4" width="1" height="1" fill="#d9707f"/><rect x="19" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="5" width="1" height="1" fill="#1b2a12"/><rect x="4" y="5" width="1" height="1" fill="#d9707f"/><rect x="5" y="5" width="12" height="1" fill="#5fb83a"/><rect x="17" y="5" width="1" height="1" fill="#d9707f"/><rect x="18" y="5" width="1" height="1" fill="#1b2a12"/><rect x="4" y="6" width="1" height="1" fill="#1b2a12"/><rect x="5" y="6" width="12" height="1" fill="#5fb83a"/><rect x="17" y="6" width="1" height="1" fill="#1b2a12"/><rect x="4" y="7" width="1" height="1" fill="#1b2a12"/><rect x="5" y="7" width="2" height="1" fill="#5fb83a"/><rect x="7" y="7" width="1" height="1" fill="#1b2a12"/><rect x="8" y="7" width="6" height="1" fill="#5fb83a"/><rect x="14" y="7" width="1" height="1" fill="#1b2a12"/><rect x="15" y="7" width="2" height="1" fill="#5fb83a"/><rect x="17" y="7" width="1" height="1" fill="#1b2a12"/><rect x="4" y="8" width="1" height="1" fill="#1b2a12"/><rect x="5" y="8" width="1" height="1" fill="#5fb83a"/><rect x="6" y="8" width="1" height="1" fill="#1b2a12"/><rect x="7" y="8" width="1" height="1" fill="#5fb83a"/><rect x="8" y="8" width="1" height="1" fill="#1b2a12"/><rect x="9" y="8" width="4" height="1" fill="#5fb83a"/><rect x="13" y="8" width="1" height="1" fill="#1b2a12"/><rect x="14" y="8" width="1" height="1" fill="#5fb83a"/><rect x="15" y="8" width="1" height="1" fill="#1b2a12"/><rect x="16" y="8" width="1" height="1" fill="#5fb83a"/><rect x="17" y="8" width="1" height="1" fill="#1b2a12"/><rect x="4" y="9" width="1" height="1" fill="#1b2a12"/><rect x="5" y="9" width="12" height="1" fill="#5fb83a"/><rect x="17" y="9" width="1" height="1" fill="#1b2a12"/><rect x="4" y="10" width="1" height="1" fill="#1b2a12"/><rect x="5" y="10" width="1" height="1" fill="#3f8a28"/><rect x="6" y="10" width="1" height="1" fill="#fffaf0"/><rect x="7" y="10" width="1" height="1" fill="#5a1626"/><rect x="8" y="10" width="1" height="1" fill="#fffaf0"/><rect x="9" y="10" width="1" height="1" fill="#5a1626"/><rect x="10" y="10" width="2" height="1" fill="#fffaf0"/><rect x="12" y="10" width="1" height="1" fill="#5a1626"/><rect x="13" y="10" width="1" height="1" fill="#fffaf0"/><rect x="14" y="10" width="1" height="1" fill="#5a1626"/><rect x="15" y="10" width="1" height="1" fill="#fffaf0"/><rect x="16" y="10" width="1" height="1" fill="#3f8a28"/><rect x="17" y="10" width="1" height="1" fill="#1b2a12"/><rect x="4" y="11" width="1" height="1" fill="#1b2a12"/><rect x="5" y="11" width="1" height="1" fill="#3f8a28"/><rect x="6" y="11" width="10" height="1" fill="#5a1626"/><rect x="16" y="11" width="1" height="1" fill="#3f8a28"/><rect x="17" y="11" width="1" height="1" fill="#1b2a12"/><rect x="4" y="12" width="1" height="1" fill="#1b2a12"/><rect x="5" y="12" width="1" height="1" fill="#3f8a28"/><rect x="6" y="12" width="10" height="1" fill="#5a1626"/><rect x="16" y="12" width="1" height="1" fill="#3f8a28"/><rect x="17" y="12" width="1" height="1" fill="#1b2a12"/><rect x="4" y="13" width="1" height="1" fill="#1b2a12"/><rect x="5" y="13" width="1" height="1" fill="#3f8a28"/><rect x="6" y="13" width="1" height="1" fill="#5a1626"/><rect x="7" y="13" width="1" height="1" fill="#fffaf0"/><rect x="8" y="13" width="1" height="1" fill="#5a1626"/><rect x="9" y="13" width="1" height="1" fill="#fffaf0"/><rect x="10" y="13" width="2" height="1" fill="#5a1626"/><rect x="12" y="13" width="1" height="1" fill="#fffaf0"/><rect x="13" y="13" width="1" height="1" fill="#5a1626"/><rect x="14" y="13" width="1" height="1" fill="#fffaf0"/><rect x="15" y="13" width="1" height="1" fill="#5a1626"/><rect x="16" y="13" width="1" height="1" fill="#3f8a28"/><rect x="17" y="13" width="1" height="1" fill="#1b2a12"/><rect x="5" y="14" width="1" height="1" fill="#1b2a12"/><rect x="6" y="14" width="1" height="1" fill="#3f8a28"/><rect x="7" y="14" width="8" height="1" fill="#5fb83a"/><rect x="15" y="14" width="1" height="1" fill="#3f8a28"/><rect x="16" y="14" width="1" height="1" fill="#1b2a12"/><rect x="6" y="15" width="10" height="1" fill="#1b2a12"/></symbol><symbol id="g-tiny" viewBox="0 0 16 11"><rect x="0" y="0" width="1" height="1" fill="#1b2a12"/><rect x="15" y="0" width="1" height="1" fill="#1b2a12"/><rect x="0" y="1" width="2" height="1" fill="#1b2a12"/><rect x="14" y="1" width="2" height="1" fill="#1b2a12"/><rect x="1" y="2" width="1" height="1" fill="#1b2a12"/><rect x="2" y="2" width="1" height="1" fill="#5fb83a"/><rect x="3" y="2" width="1" height="1" fill="#1b2a12"/><rect x="6" y="2" width="4" height="1" fill="#1b2a12"/><rect x="12" y="2" width="1" height="1" fill="#1b2a12"/><rect x="13" y="2" width="1" height="1" fill="#5fb83a"/><rect x="14" y="2" width="1" height="1" fill="#1b2a12"/><rect x="1" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="3" width="1" height="1" fill="#d9707f"/><rect x="3" y="3" width="1" height="1" fill="#5fb83a"/><rect x="4" y="3" width="2" height="1" fill="#1b2a12"/><rect x="6" y="3" width="1" height="1" fill="#a6e872"/><rect x="7" y="3" width="3" height="1" fill="#5fb83a"/><rect x="10" y="3" width="2" height="1" fill="#1b2a12"/><rect x="12" y="3" width="1" height="1" fill="#5fb83a"/><rect x="13" y="3" width="1" height="1" fill="#d9707f"/><rect x="14" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="4" width="1" height="1" fill="#d9707f"/><rect x="4" y="4" width="8" height="1" fill="#5fb83a"/><rect x="12" y="4" width="1" height="1" fill="#d9707f"/><rect x="13" y="4" width="1" height="1" fill="#1b2a12"/><rect x="2" y="5" width="1" height="1" fill="#1b2a12"/><rect x="3" y="5" width="1" height="1" fill="#5fb83a"/><rect x="4" y="5" width="3" height="1" fill="#1b2a12"/><rect x="7" y="5" width="2" height="1" fill="#5fb83a"/><rect x="9" y="5" width="3" height="1" fill="#1b2a12"/><rect x="12" y="5" width="1" height="1" fill="#5fb83a"/><rect x="13" y="5" width="1" height="1" fill="#1b2a12"/><rect x="2" y="6" width="1" height="1" fill="#1b2a12"/><rect x="3" y="6" width="1" height="1" fill="#5fb83a"/><rect x="4" y="6" width="2" height="1" fill="#fff3b0"/><rect x="6" y="6" width="1" height="1" fill="#1b2a12"/><rect x="7" y="6" width="2" height="1" fill="#5fb83a"/><rect x="9" y="6" width="1" height="1" fill="#1b2a12"/><rect x="10" y="6" width="1" height="1" fill="#fff3b0"/><rect x="11" y="6" width="1" height="1" fill="#1b1b1b"/><rect x="12" y="6" width="1" height="1" fill="#5fb83a"/><rect x="13" y="6" width="1" height="1" fill="#1b2a12"/><rect x="2" y="7" width="1" height="1" fill="#1b2a12"/><rect x="3" y="7" width="1" height="1" fill="#3f8a28"/><rect x="4" y="7" width="8" height="1" fill="#5fb83a"/><rect x="12" y="7" width="1" height="1" fill="#3f8a28"/><rect x="13" y="7" width="1" height="1" fill="#1b2a12"/><rect x="2" y="8" width="1" height="1" fill="#1b2a12"/><rect x="3" y="8" width="1" height="1" fill="#3f8a28"/><rect x="4" y="8" width="1" height="1" fill="#5a1626"/><rect x="5" y="8" width="1" height="1" fill="#fffaf0"/><rect x="6" y="8" width="1" height="1" fill="#5a1626"/><rect x="7" y="8" width="2" height="1" fill="#fffaf0"/><rect x="9" y="8" width="1" height="1" fill="#5a1626"/><rect x="10" y="8" width="1" height="1" fill="#fffaf0"/><rect x="11" y="8" width="1" height="1" fill="#5a1626"/><rect x="12" y="8" width="1" height="1" fill="#3f8a28"/><rect x="13" y="8" width="1" height="1" fill="#1b2a12"/><rect x="3" y="9" width="1" height="1" fill="#1b2a12"/><rect x="4" y="9" width="1" height="1" fill="#3f8a28"/><rect x="5" y="9" width="6" height="1" fill="#5fb83a"/><rect x="11" y="9" width="1" height="1" fill="#3f8a28"/><rect x="12" y="9" width="1" height="1" fill="#1b2a12"/><rect x="4" y="10" width="8" height="1" fill="#1b2a12"/></symbol><symbol id="g-mark" viewBox="0 0 16 14"><rect x="0" y="0" width="1" height="1" fill="#1b2a12"/><rect x="15" y="0" width="1" height="1" fill="#1b2a12"/><rect x="0" y="1" width="2" height="1" fill="#1b2a12"/><rect x="14" y="1" width="2" height="1" fill="#1b2a12"/><rect x="1" y="2" width="1" height="1" fill="#1b2a12"/><rect x="2" y="2" width="1" height="1" fill="#5fb83a"/><rect x="3" y="2" width="1" height="1" fill="#1b2a12"/><rect x="6" y="2" width="4" height="1" fill="#1b2a12"/><rect x="12" y="2" width="1" height="1" fill="#1b2a12"/><rect x="13" y="2" width="1" height="1" fill="#5fb83a"/><rect x="14" y="2" width="1" height="1" fill="#1b2a12"/><rect x="1" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="3" width="1" height="1" fill="#d9707f"/><rect x="3" y="3" width="1" height="1" fill="#5fb83a"/><rect x="4" y="3" width="2" height="1" fill="#1b2a12"/><rect x="6" y="3" width="1" height="1" fill="#a6e872"/><rect x="7" y="3" width="3" height="1" fill="#5fb83a"/><rect x="10" y="3" width="2" height="1" fill="#1b2a12"/><rect x="12" y="3" width="1" height="1" fill="#5fb83a"/><rect x="13" y="3" width="1" height="1" fill="#d9707f"/><rect x="14" y="3" width="1" height="1" fill="#1b2a12"/><rect x="2" y="4" width="1" height="1" fill="#1b2a12"/><rect x="3" y="4" width="1" height="1" fill="#d9707f"/><rect x="4" y="4" width="8" height="1" fill="#5fb83a"/><rect x="12" y="4" width="1" height="1" fill="#d9707f"/><rect x="13" y="4" width="1" height="1" fill="#1b2a12"/><rect x="2" y="5" width="1" height="1" fill="#1b2a12"/><rect x="3" y="5" width="10" height="1" fill="#5fb83a"/><rect x="13" y="5" width="1" height="1" fill="#1b2a12"/><rect x="2" y="6" width="1" height="1" fill="#1b2a12"/><rect x="3" y="6" width="1" height="1" fill="#5fb83a"/><rect x="4" y="6" width="3" height="1" fill="#1b2a12"/><rect x="7" y="6" width="2" height="1" fill="#5fb83a"/><rect x="9" y="6" width="3" height="1" fill="#1b2a12"/><rect x="12" y="6" width="1" height="1" fill="#5fb83a"/><rect x="13" y="6" width="1" height="1" fill="#1b2a12"/><rect x="2" y="7" width="1" height="1" fill="#1b2a12"/><rect x="3" y="7" width="1" height="1" fill="#5fb83a"/><rect x="4" y="7" width="2" height="1" fill="#fff3b0"/><rect x="6" y="7" width="1" height="1" fill="#1b2a12"/><rect x="7" y="7" width="2" height="1" fill="#5fb83a"/><rect x="9" y="7" width="1" height="1" fill="#1b2a12"/><rect x="10" y="7" width="2" height="1" fill="#fff3b0"/><rect x="12" y="7" width="1" height="1" fill="#5fb83a"/><rect x="13" y="7" width="1" height="1" fill="#1b2a12"/><rect x="2" y="8" width="1" height="1" fill="#1b2a12"/><rect x="3" y="8" width="1" height="1" fill="#5fb83a"/><rect x="4" y="8" width="1" height="1" fill="#fff3b0"/><rect x="5" y="8" width="1" height="1" fill="#1b1b1b"/><rect x="6" y="8" width="1" height="1" fill="#1b2a12"/><rect x="7" y="8" width="2" height="1" fill="#5fb83a"/><rect x="9" y="8" width="1" height="1" fill="#1b2a12"/><rect x="10" y="8" width="1" height="1" fill="#fff3b0"/><rect x="11" y="8" width="1" height="1" fill="#1b1b1b"/><rect x="12" y="8" width="1" height="1" fill="#5fb83a"/><rect x="13" y="8" width="1" height="1" fill="#1b2a12"/><rect x="2" y="9" width="1" height="1" fill="#1b2a12"/><rect x="3" y="9" width="1" height="1" fill="#3f8a28"/><rect x="4" y="9" width="8" height="1" fill="#5fb83a"/><rect x="12" y="9" width="1" height="1" fill="#3f8a28"/><rect x="13" y="9" width="1" height="1" fill="#1b2a12"/><rect x="2" y="10" width="1" height="1" fill="#1b2a12"/><rect x="3" y="10" width="1" height="1" fill="#3f8a28"/><rect x="4" y="10" width="1" height="1" fill="#5a1626"/><rect x="5" y="10" width="1" height="1" fill="#fffaf0"/><rect x="6" y="10" width="1" height="1" fill="#5a1626"/><rect x="7" y="10" width="2" height="1" fill="#fffaf0"/><rect x="9" y="10" width="1" height="1" fill="#5a1626"/><rect x="10" y="10" width="1" height="1" fill="#fffaf0"/><rect x="11" y="10" width="1" height="1" fill="#5a1626"/><rect x="12" y="10" width="1" height="1" fill="#3f8a28"/><rect x="13" y="10" width="1" height="1" fill="#1b2a12"/><rect x="2" y="11" width="1" height="1" fill="#1b2a12"/><rect x="3" y="11" width="1" height="1" fill="#3f8a28"/><rect x="4" y="11" width="8" height="1" fill="#5a1626"/><rect x="12" y="11" width="1" height="1" fill="#3f8a28"/><rect x="13" y="11" width="1" height="1" fill="#1b2a12"/><rect x="3" y="12" width="1" height="1" fill="#1b2a12"/><rect x="4" y="12" width="1" height="1" fill="#3f8a28"/><rect x="5" y="12" width="6" height="1" fill="#5fb83a"/><rect x="11" y="12" width="1" height="1" fill="#3f8a28"/><rect x="12" y="12" width="1" height="1" fill="#1b2a12"/><rect x="4" y="13" width="8" height="1" fill="#1b2a12"/></symbol></svg>
-<header class="toolbar">
-  <div class="wrap">
-    <a class="brand" href="/"><svg class="gob" width="33" height="24" viewBox="0 0 22 16"><use href="#g-idle"/></svg>Slop Goblin</a>
-    <span class="gap"></span>
-    <nav><a href="https://github.com/joeychilson/slopgoblin">Source</a></nav>
-    <button class="action" id="action" aria-expanded="true" aria-controls="popup" aria-label="Slop Goblin">
-      <span class="goblin" style="width:16px;height:14px"><svg class="gob gob-idle" width="16" height="14" viewBox="0 0 16 14"><use href="#g-mark"/></svg></span>
-      <b class="badge" id="badge"></b>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="g-idle" viewBox="0 0 22 16" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM21 0h1v1h-1zM0 1h2v1h-2zM20 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM8 2h6v1h-6zM18 2h1v1h-1zM20 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM6 3h2v1h-2zM14 3h2v1h-2zM17 3h1v1h-1zM20 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM3 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM17 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM13 7h3v1h-3zM17 7h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM17 8h1v1h-1zM4 9h1v1h-1zM17 9h1v1h-1zM4 10h1v1h-1zM17 10h1v1h-1zM4 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM17 12h1v1h-1zM4 13h1v1h-1zM17 13h1v1h-1zM5 14h1v1h-1zM16 14h1v1h-1zM6 15h10v1h-10z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM19 2h1v1h-1zM3 3h1v1h-1zM10 3h4v1h-4zM18 3h1v1h-1zM4 4h1v1h-1zM6 4h2v1h-2zM9 4h7v1h-7zM17 4h1v1h-1zM5 5h12v1h-12zM5 6h12v1h-12zM5 7h1v1h-1zM9 7h4v1h-4zM16 7h1v1h-1zM5 8h1v1h-1zM10 8h2v1h-2zM16 8h1v1h-1zM5 9h1v1h-1zM9 9h4v1h-4zM16 9h1v1h-1zM5 10h1v1h-1zM9 10h4v1h-4zM16 10h1v1h-1zM6 11h10v1h-10zM7 14h6v1h-6zM14 14h1v1h-1z"/><path fill="#d9707f" d="M2 3h1v1h-1zM19 3h1v1h-1zM3 4h1v1h-1zM18 4h1v1h-1zM4 5h1v1h-1zM17 5h1v1h-1z"/><path fill="#a6e872" d="M8 3h2v1h-2zM8 4h1v1h-1z"/><path fill="#fff3b0" d="M6 8h3v1h-3zM13 8h3v1h-3zM6 9h2v1h-2zM13 9h2v1h-2zM6 10h2v1h-2zM13 10h2v1h-2z"/><path fill="#1b1b1b" d="M8 9h1v1h-1zM15 9h1v1h-1zM8 10h1v1h-1zM15 10h1v1h-1z"/><path fill="#3f8a28" d="M5 11h1v1h-1zM16 11h1v1h-1zM5 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM16 13h1v1h-1zM6 14h1v1h-1zM15 14h1v1h-1z"/><path fill="#5a1626" d="M6 12h10v1h-10zM6 13h1v1h-1zM8 13h1v1h-1zM10 13h2v1h-2zM13 13h1v1h-1zM15 13h1v1h-1z"/><path fill="#fffaf0" d="M7 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM13 14h1v1h-1z"/></symbol>
+<symbol id="g-chomp" viewBox="0 0 22 16" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM21 0h1v1h-1zM0 1h2v1h-2zM20 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM8 2h6v1h-6zM18 2h1v1h-1zM20 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM6 3h2v1h-2zM14 3h2v1h-2zM17 3h1v1h-1zM20 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM3 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM17 6h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM14 7h1v1h-1zM17 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM4 9h1v1h-1zM17 9h1v1h-1zM4 10h1v1h-1zM17 10h1v1h-1zM4 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM17 12h1v1h-1zM4 13h1v1h-1zM17 13h1v1h-1zM5 14h1v1h-1zM16 14h1v1h-1zM6 15h10v1h-10z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM19 2h1v1h-1zM3 3h1v1h-1zM10 3h4v1h-4zM18 3h1v1h-1zM4 4h1v1h-1zM6 4h2v1h-2zM9 4h7v1h-7zM17 4h1v1h-1zM5 5h12v1h-12zM5 6h12v1h-12zM5 7h2v1h-2zM8 7h6v1h-6zM15 7h2v1h-2zM5 8h1v1h-1zM7 8h1v1h-1zM9 8h4v1h-4zM14 8h1v1h-1zM16 8h1v1h-1zM5 9h12v1h-12zM7 14h8v1h-8z"/><path fill="#d9707f" d="M2 3h1v1h-1zM19 3h1v1h-1zM3 4h1v1h-1zM18 4h1v1h-1zM4 5h1v1h-1zM17 5h1v1h-1z"/><path fill="#a6e872" d="M8 3h2v1h-2zM8 4h1v1h-1z"/><path fill="#3f8a28" d="M5 10h1v1h-1zM16 10h1v1h-1zM5 11h1v1h-1zM16 11h1v1h-1zM5 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM16 13h1v1h-1zM6 14h1v1h-1zM15 14h1v1h-1z"/><path fill="#fffaf0" d="M6 10h1v1h-1zM8 10h1v1h-1zM10 10h2v1h-2zM13 10h1v1h-1zM15 10h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1z"/><path fill="#5a1626" d="M7 10h1v1h-1zM9 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM6 11h10v1h-10zM6 12h10v1h-10zM6 13h1v1h-1zM8 13h1v1h-1zM10 13h2v1h-2zM13 13h1v1h-1zM15 13h1v1h-1z"/></symbol>
+<symbol id="g-asleep" viewBox="0 0 22 16" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM21 0h1v1h-1zM0 1h2v1h-2zM20 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM8 2h6v1h-6zM18 2h1v1h-1zM20 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM6 3h2v1h-2zM14 3h2v1h-2zM17 3h1v1h-1zM20 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM3 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM17 6h1v1h-1zM4 7h1v1h-1zM17 7h1v1h-1zM4 8h1v1h-1zM17 8h1v1h-1zM4 9h1v1h-1zM17 9h1v1h-1zM4 10h1v1h-1zM6 10h3v1h-3zM13 10h3v1h-3zM17 10h1v1h-1zM4 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM17 12h1v1h-1zM4 13h1v1h-1zM9 13h4v1h-4zM17 13h1v1h-1zM5 14h1v1h-1zM16 14h1v1h-1zM6 15h10v1h-10z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM19 2h1v1h-1zM3 3h1v1h-1zM10 3h4v1h-4zM18 3h1v1h-1zM4 4h1v1h-1zM6 4h2v1h-2zM9 4h7v1h-7zM17 4h1v1h-1zM5 5h12v1h-12zM5 6h12v1h-12zM5 7h12v1h-12zM5 8h12v1h-12zM5 9h12v1h-12zM5 10h1v1h-1zM9 10h4v1h-4zM16 10h1v1h-1zM6 11h10v1h-10zM6 12h10v1h-10zM6 13h3v1h-3zM13 13h3v1h-3zM7 14h8v1h-8z"/><path fill="#d9707f" d="M2 3h1v1h-1zM19 3h1v1h-1zM3 4h1v1h-1zM18 4h1v1h-1zM4 5h1v1h-1zM17 5h1v1h-1z"/><path fill="#a6e872" d="M8 3h2v1h-2zM8 4h1v1h-1z"/><path fill="#3f8a28" d="M5 11h1v1h-1zM16 11h1v1h-1zM5 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM16 13h1v1h-1zM6 14h1v1h-1zM15 14h1v1h-1z"/></symbol>
+<symbol id="g-tiny" viewBox="0 0 16 11" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM15 0h1v1h-1zM0 1h2v1h-2zM14 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM6 2h4v1h-4zM12 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM4 3h2v1h-2zM10 3h2v1h-2zM14 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM9 5h3v1h-3zM13 5h1v1h-1zM2 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM4 10h8v1h-8z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM13 2h1v1h-1zM3 3h1v1h-1zM7 3h3v1h-3zM12 3h1v1h-1zM4 4h8v1h-8zM3 5h1v1h-1zM7 5h2v1h-2zM12 5h1v1h-1zM3 6h1v1h-1zM7 6h2v1h-2zM12 6h1v1h-1zM4 7h8v1h-8zM5 9h6v1h-6z"/><path fill="#d9707f" d="M2 3h1v1h-1zM13 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1z"/><path fill="#a6e872" d="M6 3h1v1h-1z"/><path fill="#fff3b0" d="M4 6h2v1h-2zM10 6h1v1h-1z"/><path fill="#1b1b1b" d="M11 6h1v1h-1z"/><path fill="#3f8a28" d="M3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#5a1626" d="M4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1z"/><path fill="#fffaf0" d="M5 8h1v1h-1zM7 8h2v1h-2zM10 8h1v1h-1z"/></symbol>
+<symbol id="chrome" viewBox="0 0 24 24" fill="currentColor">
+  <circle cx="12" cy="12" r="4.3"/>
+  <path d="M2 5.4a12 12 0 0 1 20.3.4H12a6.2 6.2 0 0 0-5.9 4.3ZM1 7.3l5.6 7.8a6.2 6.2 0 0 0 7 2.9l-3 5.9A12 12 0 0 1 1 7.3ZM23.2 7.7a12 12 0 0 1-10.5 16.28l4.8-9.1a6.2 6.2 0 0 0-1-7.18Z"/>
+</symbol>
+<symbol id="star" viewBox="0 0 11 13">
+  <path fill="#302046" d="M5 0H6V2H7V4H8V5H11V8H8V9H7V11H6V13H5V11H4V9H3V8H0V5H3V4H4V2H5Z"/>
+  <path fill="#ffde20" d="M5 3H6V5H7V6H10V7H7V8H6V10H5V8H4V7H1V6H4V5H5Z"/>
+  <path fill="#fffeb3" d="M5 4H6V7H4V6H5Z"/>
+</symbol>
+</svg>
+<header class="world">
+  <nav class="wrap">
+    <a class="brand" href="/"><svg class="gob" width="44" height="32" aria-hidden="true"><use href="#g-idle"/></svg>Slop Goblin</a>
+    <a class="demo" href="#demo">Try it</a>
+    <a href="#setup">Setup</a>
+    <a class="source" href="https://github.com/joeychilson/slopgoblin">
+      <svg width="21" height="21" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.35-1.02.08-2.12 0 0 .67-.22 2.2.82a7.7 7.7 0 0 1 4.01 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.74.54 1.49l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+      GitHub
+    </a>
+  </nav>
+  <div class="wrap stage">
+    <div class="pitch">
+      <h1><img src="title.png" width="136" height="69" alt="Slop Goblin"></h1>
+      <p>A hungry little Chrome extension that eats AI&nbsp;slop, ragebait, and clickbait on X.</p>
+      <a class="button" href="https://chromewebstore.google.com/detail/slop-goblin/chfckcjkfehffpammliepgeehalndggk"><svg width="27" height="27" aria-hidden="true"><use href="#chrome"/></svg>Add to Chrome</a>
+      <small>Free &amp; open source · Uses your Gemini key</small>
+    </div>
+    <button class="feast" id="feast" aria-label="Feed me! Give the goblin a post" disabled>
+      <img src="mascot.png" width="92" height="91" alt="A grinning goblin munches a post">
+      <svg class="eyes" viewBox="0 0 92 91" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#8fc04f" d="M20 24H33V35H31V37H24V35H20ZM42 24H58V37H42Z"/>
+        <path fill="#261a36" d="M21 30H23V28H25V27H28V28H30V30H31V33H29V31H27V30H25V31H23V33H21ZM44 30H46V28H48V27H52V28H54V30H56V33H54V32H53V31H51V30H49V31H47V33H44Z"/>
+        <path fill="#ed8761" d="M20 35H25V37H20ZM52 35H58V37H52Z"/>
+      </svg>
+      <span class="speech">
+        <span id="speech" aria-live="polite">Feed me!</span>
+        <svg viewBox="0 0 8 6" aria-hidden="true"><path fill="#18152f" d="M1 0H8V2H7V3H6V4H5V5H4V6H0V4H1Z"/><path fill="#fffae8" d="M2 0H7V1H6V2H5V3H4V4H3V5H1V4H2Z"/></svg>
+      </span>
+      <svg class="snack" viewBox="0 0 36 23" aria-hidden="true">
+        <path fill="#18152f" d="M2 0H34V2H36V21H34V23H2V21H0V2H2Z"/>
+        <path fill="#fffef3" d="M2 2H34V20H2Z"/><path fill="#c6daff" d="M2 18H34V20H2Z"/>
+        <path fill="#fb4063" d="M4 5H5V4H8V5H9V6H10V5H11V4H14V5H15V9H14V10H13V11H12V12H11V13H10V14H9V13H8V12H7V11H6V10H5V9H4Z"/>
+        <path fill="#52648e" d="M18 5H31V7H18ZM18 9H28V11H18ZM18 13H31V15H18Z"/>
+      </svg>
+      <svg class="spark s1" viewBox="0 0 11 13" aria-hidden="true"><use href="#star"/></svg>
+      <svg class="spark s2" viewBox="0 0 11 13" aria-hidden="true"><use href="#star"/></svg>
+      <svg class="spark s3" viewBox="0 0 11 13" aria-hidden="true"><use href="#star"/></svg>
+      <svg class="spark s4" viewBox="0 0 11 13" aria-hidden="true"><use href="#star"/></svg>
     </button>
   </div>
 </header>
-
-<main>
-  <div class="wrap hero">
-    <div class="copy">
-      <h1>Eats the junk in your X feed.</h1>
-      <p class="lead">A Chrome extension that hides AI slop, ragebait, clickbait and other junk as you scroll X. Google’s Gemini judges each post, with your own key.</p>
-      <div class="get">
-        <a class="button" href="https://chromewebstore.google.com/detail/slop-goblin/chfckcjkfehffpammliepgeehalndggk">Add to Chrome</a>
-        <span>Free and open source. Works with a free Gemini key.</span>
-      </div>
-    </div>
-    <div class="aside">
+<main class="wrap">
+  <section class="demo" id="demo" aria-labelledby="demo-title">
+    <h2 class="title" id="demo-title"><svg width="28" height="34" aria-hidden="true"><use href="#star"/></svg>Try the filter<svg width="28" height="34" aria-hidden="true"><use href="#star"/></svg></h2>
+    <p class="intro">Flip the switch or change the strictness to try it on a sample feed.</p>
+    <div class="play">
       <div class="popup" id="popup">
-        <div class="top">
-          <span class="goblin" id="goblin" style="width:44px;height:32px">
-            <svg class="gob gob-idle" width="44" height="32" viewBox="0 0 22 16"><use href="#g-idle"/></svg>
-            <svg class="gob gob-chomp" width="44" height="32" viewBox="0 0 22 16"><use href="#g-chomp"/></svg>
-          </span>
-          <h2>Hidden lately</h2>
-        </div>
-        <ul class="rows" id="rows"></ul>
-        <div class="dock">
-          <div class="seg" id="levels" role="group" aria-label="Strictness" style="--level:1">
-            <span class="pill"></span>
-            <button data-level="relaxed">Relaxed</button>
-            <button data-level="balanced">Balanced</button>
-            <button data-level="strict">Strict</button>
+        <div id="home">
+          <div class="top">
+            <span class="goblin" id="goblin" aria-hidden="true">
+              <svg class="gob gob-idle" width="44" height="32"><use href="#g-idle"/></svg>
+              <svg class="gob gob-chomp" width="44" height="32"><use href="#g-chomp"/></svg>
+            </span>
+            <h3>Hidden lately</h3>
+            <button class="ib" id="settings" aria-label="Settings">
+              <svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM9 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>
+            </button>
+            <button class="sw" id="filtering" role="switch" aria-checked="true" aria-label="Filtering"></button>
           </div>
-          <p class="trade" id="trade"></p>
+          <p class="empty" hidden id="off">Filtering is off. Nothing is hidden, and no posts are sent to Google.</p>
+          <ul class="rows" id="rows"></ul>
+          <div class="dock" id="dock">
+            <div class="seg" id="levels" role="group" aria-label="Strictness" style="--level:1">
+              <span class="pill"></span>
+              <button data-level="relaxed">Relaxed</button>
+              <button data-level="balanced">Balanced</button>
+              <button data-level="strict">Strict</button>
+            </div>
+            <p class="trade" id="trade"></p>
+          </div>
+        </div>
+        <div id="options" hidden>
+          <div class="top">
+            <button class="ib" id="back" aria-label="Back"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <h3>Settings</h3>
+          </div>
+          <h4>What to hide</h4>
+          <ul id="kinds"></ul>
         </div>
       </div>
-      <p class="try">This one works. Try a strictness, or open a row’s menu.</p>
+      <div class="feed" role="region" aria-label="Sample X feed" tabindex="0" id="feed"></div>
     </div>
-  </div>
-
-  <section class="beat">
-    <div class="wrap">
-      <div>
-        <h2 class="title">Junk folds into one line.</h2>
-        <p class="say">A hidden post shrinks to a slim bar that says why, and several in a row share one. Click it to read the post anyway, tell the goblin it got one wrong, or always show whoever wrote it.</p>
-        <p class="say">Ten kinds of junk, each with a switch. Turn off the ones you don’t mind.</p>
-        <div class="kinds demo" id="kinds"></div>
-        <p class="kinds-note demo">Your own posts and people you follow are never touched.</p>
-      </div>
-      <div class="feed demo" id="feed"></div>
-    </div>
+    <p class="hint">Tap <b>Show</b> to read a hidden post. Your own posts and people you follow always get through.</p>
   </section>
 
-  <section class="beat setup">
-    <div class="wrap">
-      <div>
-        <h2 class="title">Set up in a minute.</h2>
-        <ol class="steps">
-          <li><span>Add Slop Goblin to Chrome.</span></li>
-          <li><span>Get a Gemini API key from <a href="https://aistudio.google.com/apikey">Google AI Studio</a>.</span></li>
-          <li><span>Click the goblin in Chrome’s toolbar, paste the key, and scroll X.</span></li>
-        </ol>
-        <div class="get">
-          <a class="button" href="https://chromewebstore.google.com/detail/slop-goblin/chfckcjkfehffpammliepgeehalndggk">Add to Chrome</a>
-          <span>Needs Chrome 125 or later.</span>
-        </div>
-      </div>
-      <div class="facts">
-        <div>
-          <h3>What it sends</h3>
-          <p>Posts you scroll past go to Google to be judged, with your key, and nowhere else. Your own posts, people you follow and ads are never sent. On a free key, Google may use what it receives to improve its products. <a href="https://github.com/joeychilson/slopgoblin/blob/main/PRIVACY.md">Privacy policy</a></p>
-        </div>
-        <div>
-          <h3>What it costs</h3>
-          <p>Nothing with a free key, though its per-minute limit slows checking on a fast scroll. A paid key costs about 21¢ per 1,000 posts.</p>
-        </div>
-      </div>
+  <section id="setup" aria-labelledby="setup-title">
+    <div>
+      <h2 class="title" id="setup-title">Get your goblin</h2>
+      <ol class="steps">
+        <li><span>Add Slop Goblin to Chrome.</span></li>
+        <li><span>Grab a Gemini API key from <a href="https://aistudio.google.com/apikey">Google AI Studio</a>.</span></li>
+        <li><span>Click the goblin in Chrome’s toolbar, paste your key, and open X.</span></li>
+      </ol>
+      <a class="button" href="https://chromewebstore.google.com/detail/slop-goblin/chfckcjkfehffpammliepgeehalndggk"><svg width="27" height="27" aria-hidden="true"><use href="#chrome"/></svg>Add to Chrome</a>
+      <small>Chrome 125 or later</small>
+    </div>
+    <div class="facts">
+      <h3>How does it work?</h3>
+      <p>As you scroll X, Google’s Gemini checks posts using your key. Slop Goblin folds the junk into a single line that tells you why. You can let a post through or always show its author.</p>
+      <h3>What does it cost?</h3>
+      <p>A free key works. Its rate limit can slow things down if you scroll fast. A paid key costs about 21¢ per 1,000 posts checked.</p>
+      <h3>Where do posts go?</h3>
+      <p>Only to Google. Your posts, ads and posts from people you follow skip the check. On the free tier, Google may use what it receives to improve its products. <a href="https://github.com/joeychilson/slopgoblin/blob/main/PRIVACY.md">Privacy policy</a></p>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span class="made">Made by <a href="https://joeychilson.com">Joey Chilson</a></span>
-    <nav>
-      <a href="https://github.com/joeychilson/slopgoblin">Source</a>
-      <a href="https://github.com/joeychilson/slopgoblin/blob/main/PRIVACY.md">Privacy policy</a>
-      <a href="https://github.com/joeychilson/slopgoblin/blob/main/LICENSE">License</a>
-    </nav>
-    <p class="fine">Not made by, or connected to, X or Google.</p>
+    <span>Made by <a href="https://joeychilson.com">Joey Chilson</a></span>
+    <a href="https://github.com/joeychilson/slopgoblin">Source</a>
+    <a href="https://github.com/joeychilson/slopgoblin/blob/main/PRIVACY.md">Privacy</a>
+    <a href="https://github.com/joeychilson/slopgoblin/blob/main/LICENSE">License</a>
+    <p>Independent of X and Google.</p>
   </div>
 </footer>
-
 <script>
 // The popup, the feed and the switches are one demo, with the extension's own cuts and wording.
 // Every account in it is made up.
@@ -339,10 +350,40 @@ const POSTS = [
   { id: 6, name: 'Northwind Bank', handle: 'northwindbank', hue: 215, group: 'ads', label: 'Paid promotion', sure: true, text: 'Banking that keeps up with you. Open an account in minutes.' },
   { id: 7, name: 'Tyler | AI Growth', handle: 'tylergrowth', hue: 260, group: 'ai', label: 'AI-written', p: 0.48, text: 'AI won’t replace you. A person using AI will. Here are 10 tools that will make you unstoppable 🧵' },
   { id: 8, name: 'Poll Farm', handle: 'pollfarm', hue: 30, group: 'bait', label: 'Engagement bait', p: 0.74, text: 'Which one are you? Reply below and I’ll follow back 👇' },
+  { id: 9, name: 'June Pixel', handle: 'junedraws', hue: 335, text: 'Drew my cat at his actual resolution.', image: 'kitten.png', alt: 'A tiny pixel drawing of a ginger cat' },
 ];
 // `out`: posts in a run that was unrolled with its Show, until its Hide.
-const state = { level: 'balanced', off: new Set(), open: new Set(), out: new Set(), let: new Set(), trusted: new Set(), menu: 0 };
+const state = { enabled: true, level: 'balanced', off: new Set(), open: new Set(), out: new Set(), let: new Set(), trusted: new Set(), menu: 0 };
 const $ = (id) => document.getElementById(id);
+function replay(element, name) {
+  element.classList.remove(name);
+  void element.offsetWidth;
+  element.classList.add(name);
+}
+
+const bites = ['CHOMP!', 'Yum!', 'More!', 'Crunch!', 'Burp.'];
+let bite = 0, pause;
+$('feast').disabled = false;
+$('feast').onclick = () => {
+  replay($('feast'), 'eat');
+  $('speech').textContent = bites[bite++ % bites.length];
+  clearTimeout(pause);
+  pause = setTimeout(() => {
+    $('feast').classList.remove('eat');
+    $('speech').textContent = 'Feed me!';
+  }, 1250);
+};
+
+$('kinds').innerHTML = Object.entries(KINDS).map(([g, name]) =>
+  `<li class="g-${g}">${name}<button class="sw" data-kind="${g}" role="switch" aria-checked="true" aria-label="${name}"></button></li>`
+).join('');
+
+function settings(show) {
+  $('options').hidden = !show;
+  $('home').hidden = show;
+  $(show ? 'back' : 'settings').focus({ preventScroll: true });
+}
+
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const lower = (s) => (/^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 const ICON = {
@@ -355,18 +396,19 @@ const avatar = (p) => `<span class="av" style="--h:${p.hue}">${p.name[0]}</span>
 
 // The extension's rule: hidden when the post's kind is switched on and its score is over the cut.
 function verdict(p) {
-  if (!p.group || state.off.has(p.group) || state.let.has(p.id) || state.trusted.has(p.handle)) return;
-  if (p.sure) return { reason: p.label, quiet: true };
+  if (!state.enabled || !p.group || state.off.has(p.group) || state.let.has(p.id) || state.trusted.has(p.handle)) return;
+  if (p.sure) return p.label;
   if (p.p <= CUTS[state.level]) return;
-  const possibly = p.p <= CUTS.balanced;
-  return { reason: possibly ? `Possibly ${lower(p.label)}` : p.label, quiet: possibly };
+  return p.p <= CUTS.balanced ? `Possibly ${lower(p.label)}` : p.label;
 }
 
 function render() {
   const hidden = POSTS.filter((p) => verdict(p));
-  const before = Number($('badge').textContent || 0);
-  $('badge').textContent = hidden.length || '';
-  if (hidden.length > before) chomp();
+  if (hidden.length > $('rows').querySelectorAll('.row').length) replay($('goblin'), 'chomp');
+  $('filtering').setAttribute('aria-checked', state.enabled);
+  $('goblin').querySelector('.gob-idle use').setAttribute('href', state.enabled ? '#g-idle' : '#g-asleep');
+  $('off').hidden = state.enabled;
+  $('rows').hidden = $('dock').hidden = !state.enabled;
   $('levels').style.setProperty('--level', Object.keys(CUTS).indexOf(state.level));
   for (const b of $('levels').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.level === state.level);
   $('trade').textContent = TRADE[state.level];
@@ -377,14 +419,13 @@ function render() {
         const open = state.menu === p.id;
         const items = [['eye', 'show', 'Show in feed']];
         if (!p.sure) items.push(['check', 'let', `Not ${lower(p.label)}`], ['trust', 'trust', `Always show ${p.name}`]);
-        const menu = open ? `<div class="menu" role="menu">${items.map(([i, act, t]) => `<button role="menuitem" data-act="${act}" data-id="${p.id}">${icon(ICON[i])}<span>${esc(t)}</span></button>`).join('')}</div>` : '';
-        return `<li class="row${open ? ' open' : ''}">${avatar(p)}<div><div class="nm">${esc(p.name)}</div><div class="tx">${esc(p.text)}</div></div><button class="more" data-menu="${p.id}" aria-label="Actions" aria-expanded="${open}"><svg width="16" height="4" viewBox="0 0 16 4"><rect width="4" height="4"/><rect x="6" width="4" height="4"/><rect x="12" width="4" height="4"/></svg></button>${menu}</li>`;
+        const menu = open ? `<div class="menu">${items.map(([i, act, t]) => `<button data-act="${act}" data-id="${p.id}">${icon(ICON[i])}<span>${esc(t)}</span></button>`).join('')}</div>` : '';
+        return `<li class="row${open ? ' open' : ''}">${avatar(p)}<div><div class="nm">${esc(p.name)}</div><div class="tx">${esc(p.text)}</div></div><button class="more" data-menu="${p.id}" aria-label="Actions for ${esc(p.name)}" aria-expanded="${open}"><svg width="16" height="4" viewBox="0 0 16 4"><rect width="4" height="4"/><rect x="6" width="4" height="4"/><rect x="12" width="4" height="4"/></svg></button>${menu}</li>`;
       }).join('')).join('')
-    : '<li class="empty">Nothing hidden at this strictness.</li>';
+    : '<li class="empty">Nothing hidden yet. Posts get checked as you scroll.</li>';
   // Near the bottom of the list, a menu opens upward rather than under the dock.
   const menu = $('rows').querySelector('.menu');
   if (menu && menu.getBoundingClientRect().bottom > $('rows').getBoundingClientRect().bottom) menu.classList.add('up');
-  $('kinds').innerHTML = Object.entries(KINDS).map(([g, name]) => `<button class="g-${g}" data-kind="${g}" aria-pressed="${!state.off.has(g)}">${name}</button>`).join('');
   // Hidden posts in a row share one row. Its Show unrolls them under it, and its Hide rolls them
   // back. Each post is in a rolled run ('in'), an unrolled one ('out'), or neither.
   const loose = (i) => !!POSTS[i] && !!verdict(POSTS[i]) && state.out.has(POSTS[i].id);
@@ -392,7 +433,8 @@ function render() {
   const row = (posts, act, label, link) => `<button class="post folded" ${act}><span class="col">${posts.slice(0, 3).map((p) => `<span>${avatar(p)}</span>`).join('')}</span><span class="lbl">${label}</span><em>${link}</em></button>`;
   $('feed').innerHTML = POSTS.map((p, i) => {
     const v = verdict(p);
-    const post = `${avatar(p)}<div><div class="who"><b>${esc(p.name)}</b> @${p.handle} · 2h</div><div class="tx">${esc(p.text)}</div></div>`;
+    const media = p.image ? `<img class="gob" width="76" height="54" src="${p.image}" alt="${p.alt}">` : '';
+    const post = `${avatar(p)}<div><div class="who"><b>${esc(p.name)}</b> @${p.handle} · 2h</div><div class="tx">${esc(p.text)}</div>${media}</div>`;
     const kind = runOf(i);
     const first = kind && runOf(i - 1) !== kind;
     let end = i + 1;
@@ -406,47 +448,56 @@ function render() {
       head = row(run, kind === 'in' ? `data-unroll="${ids}"` : `data-roll="${ids}"`, `<b>${run.length} hidden posts</b> · ${esc(kinds)}`, kind === 'in' ? 'Show' : 'Hide');
       if (kind === 'in') return head;
     }
-    if (v && !state.open.has(p.id)) return head + row([p], `data-open="${p.id}"`, `<b>${esc(v.reason)}</b> from ${esc(p.name)}`, 'Show');
+    if (v && !state.open.has(p.id)) return head + row([p], `data-open="${p.id}"`, `<b>${esc(v)}</b> from ${esc(p.name)}`, 'Show');
     if (v) {
       const argue = p.sure ? '' : `<button data-act="let" data-id="${p.id}">Not ${esc(lower(p.label))}</button><button data-act="trust" data-id="${p.id}">Always show ${esc(p.name)}</button>`;
-      return `${head}<div class="post shown"><div class="bar"><svg viewBox="0 0 16 11"><use href="#g-tiny"/></svg><b>${esc(v.reason)}</b>${argue}<button class="link end" data-fold="${p.id}">Hide</button></div>${post}</div>`;
+      return `${head}<div class="post shown"><div class="bar"><svg viewBox="0 0 16 11"><use href="#g-tiny"/></svg><b>${esc(v)}</b>${argue}<button class="link end" data-fold="${p.id}">Hide</button></div>${post}</div>`;
     }
-    if (state.let.has(p.id)) return `<div class="post shown"><div class="bar">This post won’t be hidden again<button class="link end" data-undo="${p.id}">Undo</button></div>${post}</div>`;
+    if (state.enabled && (state.let.has(p.id) || state.trusted.has(p.handle))) {
+      const why = state.trusted.has(p.handle) ? `Posts from ${esc(p.name)} will always show` : 'This post won’t be hidden again';
+      return `<div class="post shown"><div class="bar">${why}<button class="link end" data-undo="${p.id}">Undo</button></div>${post}</div>`;
+    }
     return `<div class="post">${post}</div>`;
   }).join('');
 }
 
-function chomp() {
-  for (const g of [$('goblin')]) {
-    g.classList.remove('chomp');
-    void g.offsetWidth;
-    g.classList.add('chomp');
-  }
-}
-
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('button');
+  const t = e.target.closest('.play button');
+  if (!t && !state.menu) return;
   const d = t?.dataset ?? {};
-  if (t === $('action')) {
-    $('popup').hidden = !$('popup').hidden;
-    t.setAttribute('aria-expanded', !$('popup').hidden);
-    return;
-  }
   state.menu = d.menu && state.menu !== Number(d.menu) ? Number(d.menu) : 0;
   const post = POSTS.find((p) => p.id === Number(d.id ?? d.open ?? d.fold ?? d.undo));
-  if (d.level) state.level = d.level;
-  else if (d.kind) state.off.has(d.kind) ? state.off.delete(d.kind) : state.off.add(d.kind);
+  if (t === $('settings') || t === $('back')) settings(t === $('settings'));
+  else if (t === $('filtering')) state.enabled = !state.enabled;
+  else if (d.level) state.level = d.level;
+  else if (d.kind) {
+    state.off.has(d.kind) ? state.off.delete(d.kind) : state.off.add(d.kind);
+    t.setAttribute('aria-checked', !state.off.has(d.kind));
+  }
   else if (d.unroll) for (const id of d.unroll.split(',')) state.out.add(Number(id));
   else if (d.roll) for (const id of d.roll.split(',')) { state.out.delete(Number(id)); state.open.delete(Number(id)); }
   else if (d.open) state.open.add(post.id);
   else if (d.fold) state.open.delete(post.id);
-  else if (d.undo) state.let.delete(post.id);
-  else if (d.act === 'show') { state.open.add(post.id); document.querySelector('.feed').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (d.undo) { state.let.delete(post.id); state.trusted.delete(post.handle); }
+  else if (d.act === 'show') state.open.add(post.id);
   else if (d.act === 'let') state.let.add(post.id);
   else if (d.act === 'trust') state.trusted.add(post.handle);
   render();
+  // Keep keyboard focus on the same post as its controls change.
+  const find = (key, value) => document.querySelector(`[data-${key}="${value}"]`);
+  if (d.menu) (document.querySelector('.menu button') ?? find('menu', d.menu)).focus();
+  if (d.roll || d.unroll) find(d.roll ? 'unroll' : 'roll', d.roll || d.unroll)?.focus();
+  if (post) {
+    const target = find('fold', post.id) || find('open', post.id) || find('undo', post.id);
+    (target ?? $('feed')).focus();
+    if (d.act === 'show') target?.closest('.post').scrollIntoView({ block: 'center' });
+  }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.menu) { state.menu = 0; render(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (state.menu) document.querySelector('.more[aria-expanded="true"]').click();
+  else if ($('options').contains(e.target)) settings(false);
+});
 render();
 </script>
 </body>

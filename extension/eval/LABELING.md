@@ -148,9 +148,20 @@ the order X served them, so they give real rates; `mined` posts were searched fo
   quoting someone they cover is `fine`; a page lifting quotes from other people's shows is `junk` `recycled`.
 - **One line of praise** ("So good!", "Thank you for sharing") is `fine` from someone with an ordinary account, and
   `junk` `reply_farm` from one that lives off replies or sells something.
-- **A business under somebody else's post.** Its praise, slogan, logo or meme is `junk` `reply_farm`: it's there to be
-  seen. It's `fine` when it answers the post, helps, or is being talked to.
-- **Offering your work in a reply** is `fine` when the post asked for it, and `junk` `reply_farm` when it didn't.
+- **A business under somebody else's post.** Its praise, slogan, logo, stock meme or small talk is `junk` `reply_farm`:
+  it's there to be seen. A joke that only works under that post is `borderline`, and it's `fine` when it answers a
+  question, helps, or is being talked to. A betting brand is `junk` `gambling`, as everywhere.
+- **Offering your work, or your own link, in a reply** is `fine` when the post asked for it. When it didn't, it's `junk`
+  `reply_farm`, or `borderline` if it's on the subject and the words say something without the link.
+- **A fan's cheer** ("The goat 🐐" under the player's own post) is praise, so it's `fine` from an ordinary account. It's
+  `borderline` `reply_farm` from one that posts more than about 100 times a day.
+- **Authors answering their own repliers** are `fine`, even in polished lines. `borderline` `ai_text` when the line only
+  hands the person's words back to them.
+- **An AI picture as a reply** is `fine` when it makes a joke about the post, and `borderline` `ai_media` when it's only
+  decoration. Chatbot text pasted in with credit is `borderline` `ai_text`.
+- **Cruelty to one person**, gloating over a death included, is `fine` when there's a point in it, and `borderline`
+  `ragebait` when it's only name-calling or a pasted meme. Contempt for a race, sex or religion is `junk`, aimed at one
+  person or not.
 - **Jokes about bait** ("repost if you hate repost bait") are `fine`.
 - **A real vote** ("1 RT = 1 vote") is `junk` `engagement_bait`, even from a team or league.
 - **Useful bots** (Grok answering, a news feed, a bot someone called) are `fine`.

@@ -4,7 +4,6 @@ dist/
 build/
 .claude/worktrees/
 .env*
-.wrangler/
 **/.mise/config.local.toml
 # Real people's posts never go in git.
 extension/eval/data/

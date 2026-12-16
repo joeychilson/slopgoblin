@@ -51,7 +51,7 @@ mise run eval       # score the filter on labeled posts (GEMINI_API_KEY in .env.
 mise run release    # build, zip and publish extension-v<version> on GitHub; prints the zip for the Chrome Web Store
 ```
 
-`site/` is slopgoblin.app: `mise run release` there deploys what's committed to Cloudflare.
+`site/` is slopgoblin.app: `mise run release` there deploys what's committed to Railway.
 
 ## License
 

@@ -4,7 +4,7 @@ Each top-level folder is one thing that ships, with its own `.mise/` tasks (run 
 share no code.
 
 - `extension/`: the Chrome extension. Read `extension/AGENTS.md` before changing it.
-- `site/`: slopgoblin.app, static files on Cloudflare.
+- `site/`: slopgoblin.app, static files on Railway.
 
 ## Contracts
 
@@ -17,3 +17,5 @@ share no code.
 - No real person's post goes in git. The site's posts and the tests' accounts are made up, and the eval's real posts
   stay in gitignored folders.
 - A deploy of `site/` replaces everything slopgoblin.app serves, and only a committed `site/` deploys.
+- DNS stays on Cloudflare, and the slopgoblin.app record is DNS only: proxied, Cloudflare would keep old files for a year,
+  because Railway sends `s-maxage`.

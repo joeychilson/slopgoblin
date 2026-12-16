@@ -23,14 +23,14 @@ paid one costs about 21¢ per 1,000 posts.
 
 ## How well it works
 
-Measured on 498 posts from a real feed that the filter was never tuned on, leaving out 71 that could go either way. Two
+Measured on 498 posts from a real feed that the filter was never tuned on, leaving out 56 that could go either way. Two
 AI models labeled them separately and a third settled their splits, by rules drawn from a person's own verdicts:
 
 | Strictness | Real posts hidden | Junk caught |
 | ---------- | ----------------- | ----------- |
-| Relaxed    | 2 in 100          | 67%         |
+| Relaxed    | 1 in 100          | 69%         |
 | Balanced   | 4 in 100          | 81%         |
-| Strict     | 11 in 100         | 91%         |
+| Strict     | 10 in 100         | 91%         |
 
 Junk is rarer in the replies under a post, so a reply needs stronger proof. On 487 replies, Balanced hid 4 in 100 real
 ones and 17 of the 21 that were junk.

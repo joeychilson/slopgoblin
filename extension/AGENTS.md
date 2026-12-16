@@ -51,8 +51,8 @@
   `.env.local`.
 - Junk is thoughtless, whatever the topic: cover up the clip, picture or quote that isn't the author's, and if nothing of
   theirs is left, it's junk. The `recycled` text and the rubric say this, and `eval/LABELING.md` spells it out.
-- Baseline (Gemini Decision 2, `FILTER_VERSION` 4) on `test`, gathered December 15, 2026. Feed, 498 posts (89 junk, 71
-  borderline, 338 real): Relaxed hides 1.5% of real posts and catches 67% of junk, Balanced 4.1% and 81%, Strict 10.9%
+- Baseline (Gemini Decision 2, `FILTER_VERSION` 4) on `test`, gathered December 15, 2026. Feed, 498 posts (89 junk, 56
+  borderline, 353 real): Relaxed hides 1.4% of real posts and catches 69% of junk, Balanced 4.0% and 81%, Strict 10.5%
   and 91%; average precision 0.877. Replies, 520 (21, 33, 466): Balanced hides 3.9% and catches 81%. The replies' totals
   were seen before their cuts were chosen, so they flatter a little. Its authors are all new to `dev`. When it's been
   looked at a few times, move it into `dev` and gather another. About 2,100 input tokens a post: 21¢ per 1,000.

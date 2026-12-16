@@ -21,8 +21,8 @@ anything. Topic never decides it, and neither does the clip: the same video is j
 So for a post built on someone else's clip, picture or words, cover that up and read what's left. If it only describes,
 labels, quotes or repeats what was covered, nobody's thought is in it: it's spam, even when it's tidy and true. Pulling the
 best lines out of a podcast, interview, stream or speech is the same thing. A quote is `fine` from whoever got it (the
-reporter in the room, the outlet whose interview it is) or with a thought attached. The author's own video with a plain description is `fine`:
-the video is what they brought.
+reporter in the room, the outlet whose interview it is) or with a thought attached. The author's own video with a plain
+description is `fine`: the video is what they brought.
 
 ## How a post gets its label
 
@@ -109,9 +109,9 @@ the order X served them, so they give real rates; `mined` posts were searched fo
 - **Someone else's clip.** The test above decides it, whoever posts it and however wholesome it is. An aggregator, clip
   page, meme farm, fan page, archive or "on this day" account gets no benefit of the doubt, but one that adds a real
   thought is `fine`. A reporter or outlet is `fine` when the post tells you news, and `junk` when it only narrates a clip.
-- **A club or league with its own match footage** is `fine` with news in it (a result, a record, a signing) or a joke, and
-  `borderline` `recycled` when it only narrates or cheers the clip: the footage is theirs, but the post brings nothing
-  else. The reader hasn't settled this one.
+- **The actual source.** A club, league, show, network, studio or artist posting its own footage is `fine`, even when the
+  words only describe or cheer the play. The reader's rule: if it's from the source, it stays. It's still `junk` when the
+  post is bait, a vote or an ad.
 - **News pages.** Passing on a fact the reader would want to know is `fine`, even with a 🚨 and no reporting of its own:
   the fact is what it brings. Lifted quotes, clips and "X says Y" lines that aren't news are `junk` `recycled`. So is an
   account that clips shows or speeches and types out a line from each, unless that line is itself the news.

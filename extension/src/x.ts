@@ -1,5 +1,9 @@
 // Everything specific to X: its GraphQL responses read into posts, which pages are judged, and
 // the markup the content script finds posts in. X's data is untrusted: any shape is tolerated.
+//
+// X serves two sites at x.com (December 2026): the old one, and a rewrite it moves accounts to.
+// Both send the same timelines, but the rewrite keeps a post's fields in different places. Each
+// read below tries the rewrite's place first, so a post reads the same from either.
 
 import type { Account, Article, Card, Media, Post } from "./filter";
 
@@ -20,8 +24,8 @@ const postCount = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** The DOM event page.ts copies responses to the content script with, as `url + "\n" + body`. Any page script can forge one. */
 export const EVENT = "slopgoblin:response";
-const GRAPHQL = "https://x.com/i/api/graphql/";
-const FRIENDSHIP = /^https:\/\/x\.com\/i\/api\/1\.1\/friendships\/(create|destroy)\.json/;
+const GRAPHQL = /^https:\/\/(?:x\.com\/i\/api|api\.x\.com)\/graphql\//;
+const FRIENDSHIP = /^https:\/\/(?:x\.com\/i\/api|api\.x\.com)\/1\.1\/friendships\/(create|destroy)\.json/;
 // Private conversations are never read. The operation name is the path's last segment; the rest
 // carries random hashes that could match by chance.
 const PRIVATE = /dm|chat|message|inbox|conversation/i;
@@ -29,8 +33,8 @@ const PRIVATE = /dm|chat|message|inbox|conversation/i;
 /** Whether a response from this address is copied to the content script at all. */
 export function wanted(url: string): boolean {
   if (FRIENDSHIP.test(url)) return true;
-  if (!url.startsWith(GRAPHQL)) return false;
-  const operation = url.slice(GRAPHQL.length).split(/[?#]/)[0]!.split("/").pop() ?? "";
+  if (!GRAPHQL.test(url)) return false;
+  const operation = url.split(/[?#]/)[0]!.split("/").pop() ?? "";
   return !PRIVATE.test(operation);
 }
 
@@ -45,22 +49,42 @@ export function readFollow(url: string, body: string): { handle: string; followi
   }
 }
 
+// Ids since late 2015 hold the time they were made.
+const idDate = (id: unknown) => (typeof id === "string" && /^\d{15,}$/.test(id) ? new Date(Number(BigInt(id) >> 22n) + 1288834974657).toISOString() : undefined);
+
+// The rewrite leaves out when an account was made. Before those ids, accounts were numbered in
+// order: these are the numbers reached each January and July from 2007 on. Good to a few weeks.
+const SIGNUPS = [
+  742143, 7587032, 11835032, 15553222, 18964685, 50756236, 101852818, 162124540, 242423151, 334209605, 452540168, 627294573, 1042765170, 1542862735,
+  2282257957, 2660611524, 2969015668, 3395845823, 4656272179,
+];
+
+function signupDate(id: unknown): string | undefined {
+  const exact = idDate(id);
+  if (exact || typeof id !== "string" || !/^\d{1,14}$/.test(id)) return exact;
+  const next = SIGNUPS.findIndex((n) => n > Number(id));
+  const i = next < 0 ? SIGNUPS.length - 1 : Math.max(1, next);
+  const part = (Number(id) - SIGNUPS[i - 1]!) / (SIGNUPS[i]! - SIGNUPS[i - 1]!);
+  return new Date(Date.UTC(2007, (i - 1 + Math.min(1, Math.max(0, part))) * 6, 1)).toISOString();
+}
+
 function readAccount(u: Json): Account | undefined {
   if (u?.__typename !== "User") return;
   const { core, legacy } = u;
   const handle = str(core?.screen_name) ?? str(legacy?.screen_name);
   if (!handle) return;
+  const rewrite = typeof u.verification?.is_blue_verified === "boolean";
   const a: Account = {
     id: str(u.rest_id) ?? "",
     handle,
     name: str(core?.name) ?? str(legacy?.name) ?? handle,
     bio: str(u.profile_bio?.description) ?? str(legacy?.description) ?? "",
-    blue: u.is_blue_verified === true,
+    blue: (rewrite ? u.verification : u).is_blue_verified === true,
     youFollow: u.relationship_perspectives?.following === true || legacy?.following === true,
   };
   const website = str(u.website?.url);
   if (website) a.website = website;
-  const createdAt = iso(core?.created_at ?? legacy?.created_at);
+  const createdAt = iso(core?.created_at ?? legacy?.created_at) ?? (rewrite ? signupDate(u.rest_id) : undefined);
   if (createdAt) a.createdAt = createdAt;
   const counts = u.relationship_counts;
   const followers = accountCount(counts?.followers ?? legacy?.followers_count);
@@ -76,7 +100,7 @@ function readAccount(u: Json): Account | undefined {
   const selfLabel = str(u.parody_commentary_fan_label);
   if (selfLabel && selfLabel !== "None") a.selfLabel = selfLabel;
   const label = u.affiliates_highlighted_label?.label ?? u.identity_profile_labels_highlighted_label?.label;
-  if (isObj(label)) a.badge = { type: str(label.userLabelType) ?? "", text: str(label.description) ?? "" };
+  if (isObj(label)) a.badge = { type: str(label.user_label_type) ?? str(label.userLabelType) ?? "", text: str(label.description) ?? "" };
   const avatar = str(u.avatar?.image_url);
   if (avatar) a.avatar = avatar;
   return a;
@@ -90,8 +114,8 @@ function readText(t: Json): string {
   const { legacy } = t;
   const note = t.note_tweet?.note_tweet_results?.result;
   const noteText = str(note?.text);
-  let text = noteText ?? unescape(str(legacy.full_text) ?? "");
-  const urls = (noteText === undefined ? legacy.entities : note.entity_set)?.urls ?? legacy.entities?.urls;
+  let text = noteText ?? unescape(str(t.details?.full_text) ?? str(legacy.full_text) ?? "");
+  const urls = (noteText === undefined ? undefined : note.entity_set?.urls) ?? t.url_entities ?? legacy.entities?.urls;
   for (const u of Array.isArray(urls) ? urls : []) {
     const from = str(u?.url);
     const to = str(u?.expanded_url);
@@ -103,13 +127,15 @@ function readText(t: Json): string {
     const url = str(m?.url);
     if (url) text = text.replaceAll(url, "");
   }
+  // The rewrite doesn't say which link is the media's, but X always puts it last.
+  if (Array.isArray(t.media_entities2) && t.media_entities2.length) text = text.replace(/\s*https:\/\/t\.co\/\w+\s*$/, "");
   return text.trim();
 }
 
 const MEDIA_KINDS: Record<string, Media["kind"]> = { photo: "photo", video: "video", animated_gif: "gif" };
 
-function readMedia(legacy: Json): Media[] {
-  const list = legacy.extended_entities?.media ?? legacy.entities?.media;
+function readMedia(t: Json): Media[] {
+  const list = t.media_entities2 ?? t.legacy.extended_entities?.media ?? t.legacy.entities?.media;
   const media: Media[] = [];
   for (const m of Array.isArray(list) ? list : []) {
     const kind = MEDIA_KINDS[str(m?.type) ?? ""];
@@ -181,23 +207,24 @@ function readPost(t: Json, r: Parsed, top: boolean): Post | undefined {
   const author = readAccount(t.core?.user_results?.result);
   if (!author) return;
   const { legacy } = t;
+  const counts = isObj(t.counts) ? t.counts : legacy;
   const disclosure = t.content_disclosure;
   const post: Post = {
     id: t.rest_id,
     author,
-    createdAt: iso(legacy.created_at) ?? "",
+    createdAt: iso(legacy.created_at) ?? idDate(t.rest_id) ?? "",
     text: readText(t),
-    media: readMedia(legacy),
+    media: readMedia(t),
     paidPromotion: disclosure?.advertising_disclosure?.is_paid_promotion === true,
     aiMedia: disclosure?.ai_generated_disclosure?.has_ai_generated_media === true,
     sensitive: legacy.possibly_sensitive === true,
     promoted: r.promoted.has(t.rest_id),
     counts: {
       views: postCount(t.views?.count),
-      likes: postCount(legacy.favorite_count),
-      replies: postCount(legacy.reply_count),
-      reposts: postCount(legacy.retweet_count),
-      quotes: postCount(legacy.quote_count),
+      likes: postCount(counts.favorite_count),
+      replies: postCount(counts.reply_count),
+      reposts: postCount(counts.retweet_count),
+      quotes: postCount(counts.quote_count),
     },
   };
   const card = readCard(t.card);
@@ -208,15 +235,15 @@ function readPost(t: Json, r: Parsed, top: boolean): Post | undefined {
   if (note) post.note = { text: note };
   if (!top) return post;
 
-  let quoted = unwrap(t.quoted_status_result?.result);
-  if (!isTweet(quoted)) quoted = r.tweets.get(str(t.quotedRefResult?.result?.rest_id) ?? "");
+  let quoted = unwrap((t.quoted_tweet_results ?? t.quoted_status_result)?.result);
+  if (!isTweet(quoted)) quoted = r.tweets.get(str(t.quoted_tweet_results?.rest_id) ?? str(t.quotedRefResult?.result?.rest_id) ?? "");
   const quote = isTweet(quoted) ? readPost(quoted, r, false) : undefined;
   if (quote) post.quote = quote;
 
-  const parentId = str(legacy.in_reply_to_status_id_str);
+  const parentId = str(t.reply_to_results?.rest_id) ?? str(legacy.in_reply_to_status_id_str);
   if (parentId) {
     post.replyTo = {};
-    const handle = str(legacy.in_reply_to_screen_name);
+    const handle = str(t.reply_to_user_results?.result?.core?.screen_name) ?? str(legacy.in_reply_to_screen_name);
     if (handle) post.replyTo.handle = handle;
     const parent = r.tweets.has(parentId) ? readPost(r.tweets.get(parentId), r, false) : undefined;
     if (parent) post.replyTo.post = parent;
@@ -242,7 +269,7 @@ export function readPosts(body: string): Post[] {
         const kept = r.tweets.get(o.rest_id);
         if (!kept || (!kept.core && o.core)) r.tweets.set(o.rest_id, o);
       }
-      if (isObj(o.promotedMetadata) || str(o.entryId)?.startsWith("promoted-")) {
+      if (isObj(o.promotedMetadata) || str(o.entry_id ?? o.entryId)?.startsWith("promoted-")) {
         const t = unwrap(o.tweet_results?.result ?? o.itemContent?.tweet_results?.result ?? o.content?.itemContent?.tweet_results?.result);
         if (typeof t?.rest_id === "string") r.promoted.add(t.rest_id);
       }
@@ -254,7 +281,7 @@ export function readPosts(body: string): Post[] {
   const reposts = new Map<string, { by?: Account; promoted: boolean }>();
   const originals: Json[] = [];
   for (const t of r.tweets.values()) {
-    const original = unwrap(t.legacy.retweeted_status_result?.result);
+    const original = unwrap((t.legacy.retweeted_status_results ?? t.legacy.retweeted_status_result)?.result);
     if (!isTweet(original)) originals.push(t);
     else {
       const prev = reposts.get(original.rest_id);
@@ -304,31 +331,64 @@ export function inScope(path: string, id: string): boolean {
   return opened !== undefined && /^\d+$/.test(id) && BigInt(id) > BigInt(opened);
 }
 
-// Markup (December 2026)
+// Markup (December 2026). A cell is the element around one post and nothing else. On the old site
+// that's an item of X's list. On the rewrite it's the post itself, as one item can hold several.
 
-export const ARTICLE = 'article[data-testid="tweet"]';
-export const CELL = '[data-testid="cellInnerDiv"]';
+const OLD = '[data-testid="cellInnerDiv"]';
+const ITEM = "li[data-key]";
+const POST = '[role="article"][data-href]';
+export const CELL = `${OLD}, ${ITEM} ${POST}`;
 
-/** On a status page X puts an empty cell, with no height, between the replies. */
-export const isSpacer = (cell: Element) => !cell.firstElementChild?.firstElementChild;
-
-/** The post's own timestamp link comes before a quoted post's. */
-export function articleId(article: Element): string | undefined {
-  for (const a of article.querySelectorAll('a[href*="/status/"]')) {
-    if (a.querySelector("time")) return /\/status\/(\d+)/.exec(a.getAttribute("href") ?? "")?.[1];
-  }
+export interface Drawn {
+  id?: string;
+  /** X labels it an ad, whose link to itself the old site may leave out. */
+  ad?: { handle?: string; text: string };
 }
 
-/** X wraps ads in placementTracking outside the article; it also wraps videos, inside it. */
-export const isAdArticle = (article: Element, cell: Element) => {
+const idIn = (href: string | null | undefined) => /\/status\/(\d+)/.exec(href ?? "")?.[1];
+
+/** The post drawn in a cell, if there is one. */
+export function readCell(cell: Element): Drawn | undefined {
+  if (cell.matches(POST)) {
+    const href = cell.getAttribute("data-href");
+    const isAd = cell.closest(ITEM)?.getAttribute("data-key")?.startsWith("promoted-") || cell.querySelector('[id$="-promoted"]');
+    return { id: idIn(href), ...(isAd && { ad: { handle: /^\/(\w+)\//.exec(href ?? "")?.[1], text: cell.querySelector('[id$="-text"]')?.textContent ?? "" } }) };
+  }
+  const article = cell.querySelector('article[data-testid="tweet"]');
+  if (!article) return;
+  // The post's own timestamp link comes before a quoted post's.
+  const own = [...article.querySelectorAll('a[href*="/status/"]')].find((a) => a.querySelector("time"));
+  // X wraps ads in placementTracking outside the article. It also wraps videos, inside it.
   const tracking = article.parentElement?.closest('[data-testid="placementTracking"]');
-  return !!tracking && cell.contains(tracking);
-};
+  const isAd = !!tracking && cell.contains(tracking);
+  const part = (name: string) => article.querySelector(`[data-testid="${name}"]`)?.textContent ?? "";
+  return { id: idIn(own?.getAttribute("href")), ...(isAd && { ad: { handle: /@(\w+)/.exec(part("User-Name"))?.[1], text: part("tweetText") } }) };
+}
 
-export const articleHandle = (article: Element) =>
-  /@(\w+)/.exec(article.querySelector('[data-testid="User-Name"]')?.textContent ?? "")?.[1];
+type Side = "previousElementSibling" | "nextElementSibling";
 
-export const articleText = (article: Element) => article.querySelector('[data-testid="tweetText"]')?.textContent ?? "";
+/** On a status page the old site puts an empty cell, with no height, between the replies. */
+const isSpacer = (cell: Element) => cell.matches(OLD) && !cell.firstElementChild?.firstElementChild;
+
+/**
+ * The cell drawn right above or below this one. Null is something else there, like a button for
+ * more replies, and undefined is nothing to go by: X keeps only what's near the screen in the page.
+ */
+export function beside(cell: Element, side: Side): Element | null | undefined {
+  if (cell.matches(OLD)) {
+    let n = isSpacer(cell) ? null : cell[side];
+    while (n && isSpacer(n)) n = n[side];
+    return n ?? undefined;
+  }
+  if (cell[side]) return cell[side].matches(CELL) ? cell[side] : null;
+  const item = cell.closest(ITEM);
+  const next = item?.[side];
+  if (!item || !next?.matches(ITEM)) return;
+  if (Math.abs(Number(item.getAttribute("data-index")) - Number(next.getAttribute("data-index"))) !== 1) return;
+  const up = side === "previousElementSibling";
+  const found = [...next.querySelectorAll(CELL)].at(up ? -1 : 0);
+  return found && !found[up ? "nextElementSibling" : "previousElementSibling"] ? found : null;
+}
 
 export type Theme = "light" | "dim" | "dark";
 

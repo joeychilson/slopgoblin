@@ -7,7 +7,7 @@ import { adHidden, anyGroupOn, exempt, judge, mayAsk, sureOdds, type Reader } fr
 import { silhouette } from "./goblin";
 import { DEFAULTS, readSettings, trust, trusting } from "./store";
 import type { Asked, Checked, Hello, Lookup, Ping, Settings, ToPopup, ToTab, ToWorker } from "./store";
-import { ARTICLE, articleHandle, articleId, articleText, CELL, contextOf, EVENT, inScope, isAdArticle, isSpacer, mergePost, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
+import { beside, CELL, contextOf, EVENT, inScope, mergePost, readCell, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
 
 const MAX_ASKING = 4;
 const GAVE_UP_MS = 20_000;
@@ -270,19 +270,19 @@ const deferred = new Set<HTMLElement>();
 const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "").slice(0, 24);
 
 function identify(cell: HTMLElement): Target | undefined {
-  const article = cell.querySelector(ARTICLE);
-  if (!article) return;
-  const id = articleId(article);
+  const drawn = readCell(cell);
+  if (!drawn) return;
+  const { id } = drawn;
   const post = id ? posts.get(id) : undefined;
   if (post) return { key: post.id, post };
-  if (!isAdArticle(article, cell)) return id ? { key: id } : { key: "" };
+  if (!drawn.ad) return { key: id ?? "" };
   // An ad may show "Ad" in place of a timestamp link: match it by its author and text.
-  const handle = articleHandle(article)?.toLowerCase();
-  const text = normalize(articleText(article));
+  const handle = drawn.ad.handle?.toLowerCase();
+  const text = normalize(drawn.ad.text);
   const ads = handle ? [...posts.values()].filter((p) => p.promoted && p.author.handle.toLowerCase() === handle) : [];
   const ad = ads.find((p) => normalize(p.text) === text) ?? (ads.length === 1 ? ads[0] : undefined);
   if (ad) return { key: ad.id, post: ad };
-  const avatar = article.querySelector<HTMLImageElement>(`img[src^="${AVATARS}profile_images/"]`)?.src;
+  const avatar = cell.querySelector<HTMLImageElement>(`img[src^="${AVATARS}profile_images/"]`)?.src;
   return { key: id ?? `ad:${handle}:${text}`, ad: { handle, avatar } };
 }
 
@@ -339,20 +339,15 @@ function link(a: string, b: string) {
   else before.delete(b);
 }
 
-function neighbor(cell: Element, side: "previousElementSibling" | "nextElementSibling") {
-  let n = cell[side];
-  while (n && isSpacer(n)) n = n[side];
-  return n ? cells.get(n as HTMLElement) : undefined;
-}
-
-const runKey = (c: Shown) => (c.matched && c.key) || "";
+const runKey = (c: Shown | null) => (c?.matched && c.key) || "";
 
 /** Reads a cell's neighbors off the page. One that isn't drawn says nothing. */
 function place(cell: HTMLElement, c: Shown) {
-  const up = neighbor(cell, "previousElementSibling");
-  const down = neighbor(cell, "nextElementSibling");
-  if (up) link(runKey(up), runKey(c));
-  if (down) link(runKey(c), runKey(down));
+  const at = (n: Element | null | undefined) => n && cells.get(n as HTMLElement);
+  const up = at(beside(cell, "previousElementSibling"));
+  const down = at(beside(cell, "nextElementSibling"));
+  if (up !== undefined) link(runKey(up), runKey(c));
+  if (down !== undefined) link(runKey(c), runKey(down));
 }
 
 /** A hidden post's view, folded or opened, from X's data alone: its cell may be out of the page. */
@@ -412,7 +407,7 @@ function draw(cell: HTMLElement, click = false) {
   c ??= { key: t?.key, view: NONE, sig: "", want: "" };
   c.matched = t && !!t.post;
   cells.set(cell, c);
-  if (!isSpacer(cell)) place(cell, c);
+  place(cell, c);
   const own = viewOf(t);
   let view = (own.state === "folded" || own.state === "open") && t?.post ? inRun(t.key, own) : own;
   let sig = JSON.stringify(view);
@@ -437,8 +432,8 @@ function sync(some: Iterable<HTMLElement>, clicked?: HTMLElement) {
   if (changed) for (const cell of document.querySelectorAll<HTMLElement>(CELL)) draw(cell);
   // A post hidden back into the run above it hands the focus to that run's row.
   if (clicked && cells.get(clicked)?.view.state === "tucked") {
-    let up = clicked.previousElementSibling;
-    while (up && !cells.get(up as HTMLElement)?.bar) up = up.previousElementSibling;
+    let up = beside(clicked, "previousElementSibling");
+    while (up && !cells.get(up as HTMLElement)?.bar) up = beside(up, "previousElementSibling");
     up?.querySelector<HTMLElement>(".sg-bar button")?.focus();
   }
 }
@@ -502,6 +497,15 @@ function runRow(head: Head, act: "unroll" | "roll") {
   return row;
 }
 
+/** On X's rewrite the bar is drawn inside the post, which X opens on any click or Enter in it. */
+function newBar() {
+  const bar = el("div", "sg-bar");
+  for (const type of ["click", "auxclick"]) bar.addEventListener(type, (e) => e.stopPropagation());
+  bar.addEventListener("keydown", (e) => void ((e.key === "Enter" || e.key === " ") && e.stopPropagation()));
+  bar.addEventListener("click", onBarClick);
+  return bar;
+}
+
 function render(cell: HTMLElement, c: Shown, view: View, focus: boolean) {
   if (view.state === "none" || view.state === "tucked") {
     c.bar?.remove();
@@ -510,11 +514,10 @@ function render(cell: HTMLElement, c: Shown, view: View, focus: boolean) {
     else cell.removeAttribute("data-sg");
     return;
   }
-  const bar = (c.bar ??= el("div", "sg-bar"));
+  const bar = (c.bar ??= newBar());
   const active = bar.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
   const onRun = active?.dataset.act === "unroll" || active?.dataset.act === "roll";
   bar.dataset.key = c.key;
-  bar.onclick = onBarClick;
   const parts: HTMLElement[] = [];
   if (view.state === "run") parts.push(runRow(view, "unroll"));
   else if (view.state !== "released" && view.head) parts.push(runRow(view.head, "roll"));
@@ -559,7 +562,6 @@ function onBarClick(e: MouseEvent) {
   const bar = e.currentTarget as HTMLElement;
   if (!e.isTrusted || !target || dead) return;
   e.preventDefault();
-  e.stopPropagation();
   const key = bar.dataset.key ?? "";
   const handle = posts.get(key)?.author.handle;
   switch (target.dataset.act) {
@@ -726,7 +728,7 @@ const observer = new MutationObserver((records) => {
     const cell = (r.target instanceof Element ? r.target : r.target.parentElement)?.closest<HTMLElement>(CELL);
     if (cell) touched.add(cell);
     // A cell X takes out leaves its neighbors next to each other.
-    for (const n of r.removedNodes) if (n instanceof HTMLElement && n.matches(CELL)) lost = true;
+    for (const n of r.removedNodes) if (n instanceof HTMLElement && (n.matches(CELL) || n.querySelector(CELL))) lost = true;
     for (const n of r.addedNodes) {
       if (!(n instanceof HTMLElement) || ours(n)) continue;
       if (n.matches(CELL)) touched.add(n);

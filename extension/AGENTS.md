@@ -8,6 +8,9 @@
 - Posts are read from X's data, not its markup. `page.ts` runs in X's page before X's scripts and hands the content
   script a copy of each GraphQL response, except direct messages and chats (matched on the operation name). It never
   changes what X sees, throws into X's code, or delays a request.
+- X serves two sites at x.com, the old one and a rewrite (December 2026), and `x.ts` reads both: their data and their
+  markup. A cell is the box around one post. On the rewrite that's the post itself, so the bar is drawn inside it and
+  its clicks must not reach X, which would open the post.
 - Answers are cached; verdicts never are. IndexedDB keeps the model's odds by post id for 30 days, with
   `FILTER_VERSION`, and `rules.ts` decides from them and the settings each time, so a settings change asks Google
   nothing.
@@ -56,7 +59,8 @@
 - `mise run verify`: type check and the tests, under 10 s. The tests hold only the hazards: the migration, the key,
   what's hidden and never sent, and how X's data reads. Their fixtures are made-up accounts.
 - Only x.com shows whether X still reads right. Load `dist/` unpacked and scroll home, a search, a thread and a
-  profile (never judged), in X's light and dark themes. When `x.ts` reads something new, add it to the fixtures.
+  profile (never judged), in X's light and dark themes, on both of X's sites with an account on each. When `x.ts`
+  reads something new, add it to the fixtures.
 - After a change to the popup or the feed's bar, retake `../.github/screenshots/popup-*.png` and the store listing's
   screenshots.
 - `mise run release` builds `build/release/slopgoblin.zip` and publishes `extension-v<version>` on GitHub, to upload

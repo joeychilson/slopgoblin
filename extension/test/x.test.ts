@@ -33,6 +33,26 @@ describe("tweets", () => {
   });
 });
 
+test("X's rewrite keeps a post's fields elsewhere, and reads the same", async () => {
+  const posts = new Map(readPosts(await load("home-rewrite.json")).map((p) => [p.id.slice(-1), p]));
+  expect([...posts.keys()]).toEqual(["2", "1", "4", "5", "6"]);
+  const ada = { handle: "adapots", name: "Ada", bio: "pots & kilns", blue: true, youFollow: true, followers: 120, following: 80, posts: 900, createdAt: "2025-12-14T00:28:52.860Z" };
+  expect(posts.get("2")).toMatchObject({
+    author: ada,
+    text: "Glaze & fire notes https://kiln.example/notes",
+    media: [{ kind: "video", image: "https://pbs.twimg.com/amplify_video_thumb/1/a.jpg", seconds: 12, creditedTo: "benthrows" }],
+    counts: { views: 9_000, likes: 50, replies: 4, reposts: 6, quotes: 2 },
+    quote: { text: "First bowl off the wheel", author: { handle: "benthrows" } },
+    promoted: false,
+  });
+  expect(posts.get("2")!.createdAt).toStartWith("2026-12");
+  expect(posts.get("4")).toMatchObject({ replyTo: { handle: "adapots", post: { id: "2130000000000000002" } } });
+  expect(posts.get("5")).toMatchObject({ promoted: true, author: { verifiedType: "Business", badge: { type: "BusinessLabel", text: "Clay Group" } } });
+  // An account from before dated ids: numbered in order, so about when is known.
+  expect(posts.get("5")!.author.createdAt).toStartWith("2007-01");
+  expect(posts.get("6")).toMatchObject({ text: "Kiln opening day", repostedBy: { handle: "adapots", youFollow: true } });
+});
+
 describe("text", () => {
   test("a long post reads its note's text and entities; media links are removed using legacy.entities", () => {
     expect(get(home, "2003").text).toBe("Why bridges hum in the wind, a thread of sorts. The full write-up is at https://bridges.example/hum and the sound files at https://sounds.example/bridges");
@@ -186,7 +206,12 @@ describe("intake", () => {
       expect(wanted(`https://x.com/i/api/graphql/abc123/${op}`)).toBe(false);
     }
     expect(wanted("https://x.com/i/api/1.1/dm/inbox_initial_state.json")).toBe(false);
-    expect(wanted("https://api.x.com/graphql/abc/HomeTimeline")).toBe(false);
+    // The rewrite asks api.x.com.
+    expect(wanted("https://api.x.com/graphql/abc123/HomeTimeline?variables=%7B%7D")).toBe(true);
+    for (const op of ["DmInbox", "ChatConversation", "InboxTimeline"]) expect(wanted(`https://api.x.com/graphql/abc123/${op}`)).toBe(false);
+    for (const other of ["https://api.x.com/1.1/dm/inbox.json", "https://api.x.com.example/graphql/abc/HomeTimeline", "https://example.com/https://api.x.com/graphql/abc/HomeTimeline", "http://api.x.com/graphql/abc/HomeTimeline"]) {
+      expect(wanted(other)).toBe(false);
+    }
   });
 
   test("follow and unfollow responses", () => {

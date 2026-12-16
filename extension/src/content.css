@@ -6,6 +6,23 @@
   display: none !important;
 }
 
+/* On X's rewrite the cell is the post itself, with its own padding, border and focus stop. Not
+   visible, it can't be tabbed to or read out, and only the bar in it can. */
+[role="article"]:is([data-sg="folded"], [data-sg="tucked"]) {
+  visibility: hidden;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+[role="article"] > .sg-bar {
+  visibility: visible;
+}
+
+/* Out to the post's edges, as on the old site. */
+[role="article"][data-sg="open"] > .sg-bar {
+  margin: -12px -16px 12px;
+}
+
 :root {
   --sg-bg: #fff;
   --sg-fg: #536471;

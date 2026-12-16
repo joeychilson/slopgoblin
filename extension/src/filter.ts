@@ -367,7 +367,6 @@ export function readAnswer(status: number, json: any): Answer {
 // also ordinary words (stake, shuffle, underdog) only count as a whole handle or badge.
 const BRANDS = /polymarket|kalshi|fanduel|draftkings|betmgm|bet365|prizepicks|roobet|rainbet|rakebit|gamdom|csgowin|bovada|betonline|betrivers|pointsbet|novig|onyx ?odds|hard ?rock ?bet|espn ?bet|caesars ?sportsbook|fanatics ?(sportsbook|betting)/i;
 const BRAND_HANDLES = new Set(["stake", "stakecom", "stakeus", "shufflecom", "underdogfantasy", "underdog", "duelbits", "bcgame"]);
-const SELF_PARODY = /\(parody\)|\bparody\s+account\b|-parody\b/i;
 
 /** The account belongs to a betting brand: its name or handle is the brand's, or X badges it as one of the brand's. */
 export function isBettingBrand(a: Account) {
@@ -379,12 +378,13 @@ export function isBettingBrand(a: Account) {
   );
 }
 
-/** The kind X's own data proves, if any. These are hidden without asking Google. */
+/**
+ * The kind X's own data proves, if any. These are hidden without asking Google. X's other labels (a paid partnership,
+ * AI media, a parody) say who posted or how it was made, not whether it's junk, so they go to the model as facts.
+ */
 export function settled(post: Post): Kind | undefined {
-  if (post.promoted || post.paidPromotion) return "sponsored";
-  if (post.aiMedia) return "ai_media";
+  if (post.promoted) return "sponsored";
   if (isBettingBrand(post.author)) return "gambling";
-  if (post.author.selfLabel === "Parody" || SELF_PARODY.test(post.author.name) || SELF_PARODY.test(post.author.bio)) return "parody";
 }
 
 /**

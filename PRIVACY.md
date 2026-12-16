@@ -29,11 +29,9 @@ While filtering is on, each post you scroll past on x.com is sent to Google's
 A post is sent once. It's sent again only if the post it replies to or quotes, an X Article, or a
 community note, turns up later. These are never sent to be judged: your own posts, posts and reposts
 from people you follow, posts from accounts you've marked "Always show", posts you've let through,
-and the post a page is about. Neither are ads, nor posts X labels as a paid partnership, "Made with
-AI", a betting brand, or a self-labeled parody (by X label, name or bio): those are hidden or shown
-by their label alone. Only
-your home feed, search, Explore, trending, and the replies on a post's page are judged. When
-someone else replies to or quotes a post that isn't sent, its text and author still go along
+and the post a page is about. Neither are ads or a betting brand's own posts: those are hidden or
+shown by that alone. Only your home feed, search, Explore, trending, and the replies on a post's page
+are judged. When someone else replies to or quotes a post that isn't sent, its text and author still go along
 with their post, as above. Nothing is sent while filtering is off.
 
 When you add a key, one test request with the word "Hello" checks that it works.
@@ -54,7 +52,7 @@ it to improve its products.
   judged with, without its text, so a post isn't sent twice. They're deleted 30 days after the
   post was last seen.
 - **The popup's list**: for each post checked since Chrome started, its ID, the author's name,
-  handle and avatar address, its first 600 characters, and the model's scores or X's label.
+  handle and avatar address, its first 600 characters, and the model's scores (or that it's an ad or a betting brand's).
   It's kept in Chrome's session storage, with when you last opened the popup, and cleared when
   Chrome quits.
 - **This month's usage**: how many posts were checked and how many tokens that took.

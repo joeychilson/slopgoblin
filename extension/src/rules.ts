@@ -33,7 +33,7 @@ export function exempt(post: Post, r: Reader): boolean {
 
 export const anyGroupOn = (s: Settings) => Object.values(s.groups).some(Boolean);
 
-/** Sure things are hidden without asking: X's own labels and betting brands' own accounts. */
+/** Sure things are hidden without asking: ads and betting brands' own accounts. */
 export function sureOdds(post: Post): { kind: Kind; odds: Odds } | undefined {
   const kind = settled(post);
   return kind && { kind, odds: { [kind]: 1 } };

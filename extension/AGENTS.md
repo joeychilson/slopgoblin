@@ -39,8 +39,9 @@
 - Two parallel Gemini Decision 2 (`gemini-decision-2`) questions per post: a 26-option `choice` (25 kinds of junk in 10
   groups, or `fine`) and a 4-level `score` rubric. A post's score combines the sum over enabled kinds with the normalized
   rubric (`sum^0.7 * (0.05 + 0.95 * score)^0.3`), and it's hidden when above the strictness's cut (`CUTS`, fit to hide 1,
-  3 and 7 in 100 real posts on `dev`). Posts Google refuses count as NSFW. Ads, and posts X labels as a paid partnership, AI media,
-  a betting brand or a self-labeled parody, go by the label without asking.
+  3 and 7 in 100 real posts on `dev`). Posts Google refuses count as NSFW. Ads and betting brands' own accounts are hidden
+  without asking. X's other labels (paid partnership, AI media, parody) are facts for the model: as shortcuts they hid
+  real posts.
 - `QUESTION`, `RUBRIC` and `describePost` are tuned with `mise run eval`. After any change, raise `FILTER_VERSION`, refit
   `CUTS`, and update the strictness lines in `popup.ts`, the README's table and the site's demo.
 - The eval's real data stays in gitignored `eval/data/`: X recordings (`mise run record`), labels by split and sample

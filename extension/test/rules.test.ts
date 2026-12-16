@@ -77,6 +77,10 @@ describe("scope", () => {
     expect(mayAsk(post({ id: "9007199254740993" }), reader(), path, false)).toBe(true);
     neverTouched(post({ id: opened }), reader(), path);
     neverTouched(post({ id: "9007199254740991" }), reader(), path);
+    // An ad between the replies is often older than the post. The opened post is left alone, ad or not.
+    expect(judge(post({ id: "9007199254740991", promoted: true }), reader(), path, undefined)).toMatchObject({ sure: "sponsored", verdict: { hide: true } });
+    neverTouched(post({ id: opened, promoted: true }), reader(), path);
+    neverTouched(post({ id: "9007199254740991", promoted: true }), reader(), "/stranger_danger");
   });
 });
 

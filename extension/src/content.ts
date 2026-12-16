@@ -293,7 +293,7 @@ function viewOf(t: Target | undefined): View {
   if (!ready || !t?.key) return NONE;
   if (t.ad) {
     const h = t.ad.handle;
-    if (!inScope(path, t.key) || !adHidden(h, reader())) return NONE;
+    if (!inScope(path, t.key, true) || !adHidden(h, reader())) return NONE;
     return hidden(t.key, { kind: "sponsored", label: label("sponsored"), not: "", sure: true, nsfw: false, name: h ? `@${h}` : "an advertiser", avatar: t.ad.avatar });
   }
   const post = t.post;

@@ -60,7 +60,7 @@ export function verdict(odds: Odds, s: Settings) {
  * thing, which needs no answer from Google.
  */
 export function judge(post: Post, r: Reader, path: string, answer: Odds | undefined) {
-  if (!inScope(path, post.id) || exempt(post, r)) return;
+  if (!inScope(path, post.id, post.promoted) || exempt(post, r)) return;
   const sure = sureOdds(post);
   const odds = sure?.odds ?? answer;
   return odds && { odds, sure: sure?.kind, verdict: verdict(odds, r.settings) };

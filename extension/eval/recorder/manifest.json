@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Slop Goblin recorder (dev)",
+  "version": "0.1.0",
+  "description": "Dev tool: streams the posts x.com loads to `mise run record`, for the eval.",
+  "action": { "default_title": "Recording while `mise run record` runs" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://x.com/*"], "js": ["page.js"], "world": "MAIN", "run_at": "document_start" },
+    { "matches": ["https://x.com/*"], "js": ["content.js"], "run_at": "document_start" }
+  ],
+  "host_permissions": ["http://127.0.0.1:8737/*"]
+}

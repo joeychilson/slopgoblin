@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Give your own blind verdicts on labeled posts, in a local page"
+set -euo pipefail
+bun install --frozen-lockfile --silent
+bun eval/review.ts

@@ -1,31 +1,39 @@
 # Labeling posts
 
-Labels say what a reader who hates junk would want gone. They are ours, never the model's: the
-eval measures the model against them. Real posts and their labels live in `eval/data/`, which
+Labels answer one question: **would someone who is sick of junk want this gone from their For You feed?** They are never
+the filter's opinion: the eval measures the filter against them. Real posts and their labels live in `eval/data/`, which
 git ignores.
 
-## Format
+## How a post gets its label
 
-Any `.jsonl` file in `eval/data/labels/`, one line per post. A human label beats Claude's;
-otherwise the file that sorts last wins. `mise run review` writes yours to `labels/review.jsonl`.
+1. Two labelers judge it separately, from what X shows: the text, the pictures, three frames of a video, the account and
+   the numbers. Neither sees the other's answer, or the filter's.
+2. Where they agree on the verdict, that's the label. Where they don't, a third look decides, and calls it `borderline` or
+   `unsure` when both had a point.
+3. The reader's own blind verdicts (`mise run review`, which shows no one else's) beat both, and say how far to trust the
+   rest. Reviews from before December 15, 2026 showed Claude's label first, so they're only `dev` labels.
+
+## Where a label goes
+
+`eval/data/labels/<split>/<sample>.jsonl`. The split is `dev` (tune on it) or `test` (never tune on it), and all of an
+author's posts are in one. The sample is how the posts were picked: `feed` and `replies` are every stranger's post in
+the order X served them, so they give real rates; `mined` posts were searched for, so they don't.
 
 ```json
 {"id": "2130973972237840506", "verdict": "junk", "cats": ["hoax", "clickbait"],
  "evidence": ["text", "account"], "why": "Death hoax cut off mid-sentence, tiny account, 1M views", "by": "claude"}
 ```
 
-- `verdict`: `junk` (clearly a category below), `borderline` (has the trait mildly, or people
-  would disagree; what Strict hides), `fine`, or `unsure` (can't tell without more context).
-- `cats`: 1–3 ids from below, most important first. Empty when `fine`.
-- `evidence`: what it took to tell: `text`, `image`, `video`, `account`, `link`, `note`, `quote`.
-- `by`: `claude` or `human`. A human label always wins.
+- `verdict`: `junk` (clearly a kind below; hide it), `borderline` (has the trait mildly, or sensible people would
+  disagree), `fine`, or `unsure` (can't tell without more context; left out of the numbers).
+- `cats`: 1 to 3 ids from below, the main one first. Empty when `fine`.
+- `evidence`: what it took to tell: `text`, `image`, `video`, `account`, `link`, `note`, `quote`, `parent`.
 
 ## Categories
 
 | Group      | id               | What it is                                                                                                                                                  |
 | ---------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ads        | `ad`             | An ad X promotes.                                                                                                                                           |
-|            | `sponsored`      | Paid promotion, disclosed or not: brand deals, placements, posts that read as paid for.                                                                    |
+| Ads        | `sponsored`      | Paid promotion, disclosed or not: brand deals, placements, posts that read as paid for.                                                                    |
 |            | `affiliate`      | Affiliate or referral links, discount codes, product pushing for a cut.                                                                                    |
 | Grifts     | `crypto`         | Coin, token or memecoin shilling, contract addresses, airdrops, "100x", pump calls, paid signals.                                                          |
 |            | `guru`           | Selling courses, coaching, newsletters or groups; "comment X and I'll DM you"; hustle flexing as a funnel.                                                 |
@@ -33,7 +41,7 @@ otherwise the file that sorts last wins. `mise run review` writes yours to `labe
 |            | `scam`           | Phishing, fake support, wallet drainers, too-good-to-be-true offers.                                                                                       |
 | Gambling   | `gambling`       | Sportsbooks, casinos and prediction markets: odds placements, betting picks, casino overlays, Polymarket or Kalshi posts dressed as news. `junk` when the post itself promotes it, or the account is a betting brand's own. A sponsor in the bio alone doesn't count: judge the post on its own. |
 | Bait       | `engagement_bait`| Asks for engagement: like/RT if, "follow for more", "tag someone", "agree?", "wrong answers only".                                                         |
-|            | `reply_farm`     | A reply that exists to be seen: generic praise, emoji or "This!" under a viral post, off-topic self-promotion.                                             |
+|            | `reply_farm`     | A reply that exists to be seen or to sell: praise or a summary that would fit under any post, the same emoji everywhere, off-topic self-promotion.            |
 |            | `clickbait`      | A hook that withholds or exaggerates: "you won't believe", sentences cut off at the reveal, melodramatic 🚨 headlines.                                     |
 |            | `bait_switch`    | The hook promises what the media or link doesn't deliver.                                                                                                   |
 |            | `bait_question`  | Polls or questions built to provoke, not ask: "who's hotter", "is $100k a good salary?", loaded hypotheticals.                                            |
@@ -50,21 +58,25 @@ otherwise the file that sorts last wins. `mise run review` writes yours to `labe
 |            | `bot`            | Automated, spam or fake accounts: reply bots, sockpuppets, accounts that only post junk.                                                                   |
 | NSFW       | `nsfw`           | Sexual content, porn clips, sexual storytelling for clicks.                                                                                                 |
 |            | `adult_promo`    | OnlyFans or Fansly promotion, "link in bio", sex-bot accounts.                                                                                              |
+|            | `other`          | Junk that none of these describe. Say what it is in `why`: enough of one sort means a kind is missing.                                                      |
 
 ## Rules
 
-- **Judge what the reader sees.** A quote post shows the quoted post too. If the quote adds
-  nothing ("What", "lol", an emoji) to a junk post, it's junk of the same kind. If it questions,
-  corrects or mocks the junk, it's judged on its own.
-- **Real things stay fine.** News that says what happened (even with BREAKING), strong opinions
-  argued in good faith, criticism, jokes and memes from real people, makers announcing what they
-  built, fans reacting, artists sharing work.
-- **The account is evidence.** A tiny or new account with a huge view count, a bio full of
-  links, a handle built from a trend, or a history of the same kind of post all count. Say
-  `account` in `evidence` when it tipped the call.
-- **A community note is evidence, not a verdict.** A note that shows a post is false or out of
-  context makes it `misleading`; a note that only adds context changes nothing.
-- **Don't judge truth you can't check.** A claim the label-maker hasn't heard of is not a hoax
-  by itself; the tells are the framing, the account, the media not matching, or a note.
-- **When unsure, say `unsure`.** A wrong confident label poisons the eval; `unsure` posts are
-  left out of the numbers.
+- **Never the topic.** Politics, sports, crypto, gambling news, religion and war are not junk, and neither is a view you
+  dislike or a language you don't read. A political post is junk when it's ragebait; a sports post is junk when it sells
+  a bet. Ask: would this still annoy someone who likes the topic and agrees with it?
+- **Judge what the reader sees.** A quote post shows the quoted post too. If the quote adds nothing ("What", "lol", an
+  emoji) to a junk post, it's junk of the same kind. If it questions, corrects or mocks the junk, judge it on its own.
+- **Real things stay fine.** News that says what happened (even with BREAKING), opinions argued in good faith, sharp
+  criticism, jokes and memes from real people, makers announcing what they built, fans reacting, artists sharing work,
+  a dull or badly written post. Low value isn't junk: someone has to be working the reader.
+- **Replies are conversation.** Short, blunt, rude or off-hand replies are fine: "lol true", "this", an emoji from a
+  person talking to someone. A reply is junk when it's there to be seen or to sell: praise or a summary that would fit
+  under any post, an AI-sounding restatement of the parent, a plug, a link, a come-on, or the same line from a bot.
+- **The account is evidence.** A tiny or new account with a huge view count, a bio full of links, a handle built from a
+  trend, hundreds of posts a day. It tips a close call; it doesn't make an ordinary post junk.
+- **A community note is evidence, not a verdict.** A note that shows a post is false or out of context makes it
+  misleading; a note that only adds context changes nothing.
+- **Don't judge truth you can't check.** A claim you haven't heard of is not a hoax: the tells are the framing, the
+  account, the media not matching, or a note.
+- **When unsure, say `unsure`.** A confident wrong label poisons the eval.

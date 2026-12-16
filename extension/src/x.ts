@@ -82,11 +82,15 @@ function readAccount(u: Json): Account | undefined {
   return a;
 }
 
+// X escapes these three in a short post's text, and nothing anywhere else. "&amp;" goes last, so a
+// post that spells out "&lt;" still does.
+const unescape = (s: string) => s.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
 function readText(t: Json): string {
   const { legacy } = t;
   const note = t.note_tweet?.note_tweet_results?.result;
   const noteText = str(note?.text);
-  let text = noteText ?? str(legacy.full_text) ?? "";
+  let text = noteText ?? unescape(str(legacy.full_text) ?? "");
   const urls = (noteText === undefined ? legacy.entities : note.entity_set)?.urls ?? legacy.entities?.urls;
   for (const u of Array.isArray(urls) ? urls : []) {
     const from = str(u?.url);

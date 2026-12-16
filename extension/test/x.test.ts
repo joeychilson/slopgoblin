@@ -41,6 +41,10 @@ describe("text", () => {
   test("a short post's links are expanded and its media link removed", () => {
     expect(get(home, "2001").text).toBe("BREAKING: The city council approved the new tram line tonight. Construction starts in March.");
   });
+
+  test("a short post's text is unescaped", () => {
+    expect(get(home, "2004").text).toBe("Tea & biscuits, or coffee <3?");
+  });
 });
 
 describe("cards and notes", () => {

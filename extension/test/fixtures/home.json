@@ -549,7 +549,7 @@
                           "user_id_str": "1005",
                           "id_str": "2005",
                           "created_at": "Wed Dec 09 10:00:00 +0000 2026",
-                          "full_text": "RT @poll_place: Tea or coffee?",
+                          "full_text": "RT @poll_place: Tea &amp; biscuits, or coffee &lt;3?",
                           "retweeted_status_result": {
                             "result": {
                               "__typename": "Tweet",
@@ -630,7 +630,7 @@
                                 "user_id_str": "1004",
                                 "id_str": "2004",
                                 "created_at": "Tue Dec 08 20:00:00 +0000 2026",
-                                "full_text": "Tea or coffee?",
+                                "full_text": "Tea &amp; biscuits, or coffee &lt;3?",
                                 "favorite_count": 10,
                                 "reply_count": 2,
                                 "retweet_count": 1,

@@ -87,7 +87,7 @@ function review(url: URL) {
   const mine = have.get(at);
   const groups = [...new Set(kinds.map((k) => k.group))];
   return `<!doctype html><meta charset="utf-8"><title>${i + 1} of ${ids.length}</title><style>${CSS}
-    body{background:#f7f9f9;display:flex;gap:24px;justify-content:center;padding:24px}aside{width:330px;position:sticky;top:24px;align-self:start}
+    body{background:#f7f9f9;display:flex;align-items:flex-start;gap:24px;justify-content:center;padding:24px}aside{width:330px;position:sticky;top:24px;align-self:start}
     button{font:inherit;padding:8px 12px;border:1px solid #cfd9de;border-radius:8px;background:#fff;cursor:pointer}button.on{background:#0f1419;color:#fff}
     #v button{width:100%;text-align:left;margin-bottom:6px;font-weight:600}#v small{display:inline;font-weight:400;margin-left:6px}#k{display:none;margin-top:12px}#k.on{display:block}#k button{padding:4px 9px;margin:0 4px 5px 0;font-size:13px}h4{font-size:12px;color:#536471;margin-top:6px}progress{width:100%}</style>
     ${card(posts.get(at)!.post)}

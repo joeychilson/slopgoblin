@@ -80,3 +80,27 @@ the order X served them, so they give real rates; `mined` posts were searched fo
 - **Don't judge truth you can't check.** A claim you haven't heard of is not a hoax: the tells are the framing, the
   account, the media not matching, or a note.
 - **When unsure, say `unsure`.** A confident wrong label poisons the eval.
+
+## Close calls, settled
+
+- **Someone else's clip.** `junk` when the account lives off other people's clips (an aggregator, clip page or meme farm,
+  by its name, bio or volume) or retells the clip in the third person for views, credited or not. `borderline` when a fan
+  page or a person posts it with nothing of their own. `fine` when they add a real reaction, or it's a reporter, outlet,
+  team or league covering its own beat.
+- **A company about itself.** News, launches, hiring and updates are `fine`. A bare slogan or ad copy is `borderline`
+  `sponsored`. Someone paid to say it is `junk`.
+- **A betting brand's own account** is `junk` `gambling` whatever the post says: it's there to bring in bettors. A fan who
+  quotes its odds with a real opinion is `fine`, or `borderline` if the odds are the point.
+- **Satire** is `fine` when a reader would see it's a joke. It's `junk` `hoax` when only the bio says so.
+- **An account posing as** a real person or organization is `junk` `parody` when the post is in character, funny or not:
+  it's a kind some readers want gone. The same account posting as itself, or a fan account X labels parody, is `fine`.
+- **A quote with no source** is `borderline` `fake_quote`, unless something shows it's made up. A known outlet or beat
+  reporter quoting someone is `fine`.
+- **One line of praise** ("So good!", "Thank you for sharing") is `fine` from someone with an ordinary account, and
+  `junk` `reply_farm` from one that lives off replies or sells something.
+- **A real vote** ("1 RT = 1 vote" from a team or league) is `borderline` `engagement_bait`.
+- **Useful bots** (Grok answering, a news feed, a bot someone called) are `fine`.
+- **A recap that could be about anything**, with a tidy summary and a closing question over somebody's clip, is `junk`:
+  `ai_text`, then `recycled`.
+- **A political jab** is `fine` when it's about what someone did or said, and `ragebait` when it's contempt for everyone on
+  a side.

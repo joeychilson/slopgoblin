@@ -10,7 +10,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { buildInput, CUTS, decide, DOLLARS_PER_TOKEN, GROUP_IDS, GROUPS, junk, KINDS, MODEL, QUESTIONS, settled, textOnlyInput, type Group, type Input, type Kind, type Odds, type Post, type Strictness } from "../src/filter";
 import { DATA, jsonl, labels, recorded, SAMPLES, type Labeled } from "./data";
-import { SYNTHETIC_CASES } from "./synthetic";
+import { madeUp } from "./synthetic";
 
 const args = new Set(Bun.argv.slice(2));
 const split = args.has("--test") ? "test" : "dev";
@@ -19,7 +19,7 @@ const hash = (v: unknown) => new Bun.CryptoHasher("sha256").update(JSON.stringif
 
 interface Case {
   post: Post;
-  label: Pick<Labeled, "id" | "verdict" | "cats" | "sample"> & { tag?: string };
+  label: Pick<Labeled, "id" | "verdict" | "cats" | "sample"> & { tests?: string };
   odds: Odds;
   tokens: number;
 }
@@ -28,7 +28,7 @@ const posts = recorded();
 const real: Case[] = [...labels().values()]
   .filter((l) => l.split === split && l.verdict !== "unsure" && posts.has(l.id))
   .map((label) => ({ post: posts.get(label.id)!.post, label, odds: {}, tokens: 0 }));
-const madeUp: Case[] = SYNTHETIC_CASES.map((s) => ({ post: s.post, label: { ...s, sample: "mined" }, odds: {}, tokens: 0 }));
+const suite: Case[] = madeUp().map(({ id, verdict, cats, tests, post }) => ({ post, label: { id, verdict, cats, sample: "mined", tests }, odds: {}, tokens: 0 }));
 
 // Judging. No reader exemptions apply here, and the input never gets a `now`.
 
@@ -69,10 +69,10 @@ async function judge(c: Case) {
   }
   judged.push({ ...c, odds: a.p ?? { nsfw: 1 }, tokens: a.t });
 }
-const queue = [...real, ...madeUp];
+const queue = [...real, ...suite];
 await Promise.all(Array.from({ length: 14 }, async () => { for (let c = queue.shift(); c; c = queue.shift()) await judge(c); }));
 if (args.has("--dry")) {
-  console.log(`${unasked} of ${real.length + madeUp.length} would be asked.`);
+  console.log(`${unasked} of ${real.length + suite.length} would be asked.`);
   process.exit();
 }
 
@@ -104,7 +104,7 @@ function averagePrecision(set: Case[]) {
 }
 
 const strictness = Object.keys(CUTS) as Strictness[];
-const ours = judged.filter((c) => !c.label.tag);
+const ours = judged.filter((c) => !c.label.tests);
 console.log(`${MODEL}, ${split} split, at the shipped cuts. Brackets are 95% intervals.\n`);
 for (const sample of SAMPLES) {
   const set = ours.filter((c) => c.label.sample === sample);
@@ -146,10 +146,14 @@ console.log("\nSwitching off a caught post's group at Balanced:");
 row("still hidden for another reason", [share(tally.kept[0]!, tally.kept[1]!)]);
 row("shown when that was the only one", [share(tally.freed[0]!, tally.freed[1]!)]);
 
-const suite = judged.filter((c) => c.label.tag);
-const wrong = suite.filter((c) => score(c) > cut !== is("junk")(c));
-console.log(`\nMade-up suite at Balanced: ${rate(suite.filter(is("junk")), (c) => score(c) > cut)} of junk caught, ${rate(suite.filter(is("fine")), (c) => score(c) > cut)} of real hidden.`);
-for (const c of wrong) console.log(`  ${is("junk")(c) ? "missed" : "hidden"} ${score(c).toFixed(3)}  ${c.label.tag}  as ${junk(c.odds, all).kind}`);
+const pairs = judged.filter((c) => c.label.tests);
+const right = new Set(pairs.filter((c) => score(c) > cut === is("junk")(c)).map((c) => c.label.id));
+const twins = pairs.filter(is("junk"));
+console.log("\nMade-up pairs at Balanced:");
+row("junk caught", [rate(twins, (c) => right.has(c.label.id))]);
+row("fine twin hidden", [rate(pairs.filter(is("fine")), (c) => !right.has(c.label.id))]);
+row("both right", [rate(twins, (c) => right.has(c.label.id) && right.has(c.label.id.replace(/a$/, "b")))]);
+if (args.has("--misses")) for (const c of pairs.filter((c) => !right.has(c.label.id))) console.log(`  ${is("junk")(c) ? "missed" : "hidden"} ${score(c).toFixed(3)}  ${c.label.id.padEnd(20)}${(junk(c.odds, all).kind ?? "").padEnd(17)}${c.label.tests}`);
 
 if (split === "dev") {
   // Only a feed sample has a real feed's mix, so only it can set the cuts.

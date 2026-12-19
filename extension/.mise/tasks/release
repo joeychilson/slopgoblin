@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
-#MISE description="Verify, build, zip and publish extension-v<version> on GitHub; prints the zip to upload to the Chrome Web Store"
+#MISE description="Verify, build, zip, and publish extension-v<version> on GitHub; prints the zip for the Chrome Web Store"
+#MISE tools={gh="2"}
 set -euo pipefail
 
 fail() { echo "release: $*" >&2; exit 1; }
 [[ -z $(git status --porcelain) ]] || fail "commit everything first: a release is a commit"
+branch=$(git branch --show-current)
+[[ $branch == main ]] || fail "release from main (currently on ${branch:-detached HEAD})"
+
+version=$(bun --no-env-file -p 'JSON.parse(require("fs").readFileSync("public/manifest.json", "utf8")).version')
+[[ $version =~ ^[0-9]+(\.[0-9]+)*$ ]] || fail "\"$version\" isn't a release version (no pre-releases)"
+[[ -s ../PRIVACY.md ]] || fail "missing or empty ../PRIVACY.md"
+if [[ -n ${1:-} && ! -f $1 ]]; then
+  fail "notes file not found: $1"
+fi
+gh auth status >/dev/null 2>&1 || fail "GitHub CLI isn't signed in (gh auth login)"
 
 mise run verify
 mise run build
@@ -14,11 +25,12 @@ mkdir -p "$out"
 zip="$out/slopgoblin.zip"
 (cd dist && zip -qrX "../$zip" .)
 
-version=$(unzip -p "$zip" manifest.json | bun -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
-[[ $version =~ ^[0-9]+(\.[0-9]+)*$ ]] || fail "\"$version\" isn't a release version (no pre-releases)"
+zip_version=$(unzip -p "$zip" manifest.json | bun --no-env-file -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+[[ $zip_version == "$version" ]] || fail "manifest version mismatch: public/manifest.json has $version but $zip has $zip_version"
 tag="extension-v$version"
 commit=$(git rev-parse HEAD)
 
+echo "Pushing main and publishing GitHub release $tag..."
 git push origin main
 
 if gh release view "$tag" >/dev/null 2>&1; then

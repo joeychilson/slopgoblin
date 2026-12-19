@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-#MISE description="Give your own blind verdicts on labeled posts, in a local page"
+#MISE description="Give your own blind verdicts on labeled posts in a local page"
 set -euo pipefail
-bun install --frozen-lockfile --silent
-bun eval/review.ts
+
+if ! log=$(bun install --frozen-lockfile --silent 2>&1); then
+  printf '%s\n' "$log" >&2
+  exit 1
+fi
+
+bun --no-env-file eval/review.ts

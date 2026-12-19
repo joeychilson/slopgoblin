@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Check slopgoblin.app external contracts (files, headers, privacy and store links)"
+set -euo pipefail
+
+fail() { echo "verify: $*" >&2; exit 1; }
+
+for file in public/index.html public/404.html public/_headers ../PRIVACY.md; do
+  [[ -s $file ]] || fail "missing or empty $file"
+done
+
+grep -q 'https://github\.com/joeychilson/slopgoblin/blob/main/PRIVACY\.md' public/index.html ||
+  fail "public/index.html must link to PRIVACY.md on main"
+
+grep -q 'https://chromewebstore\.google\.com/detail/slop-goblin/chfckcjkfehffpammliepgeehalndggk' public/index.html ||
+  fail "public/index.html must link to the Chrome Web Store listing"
+
+if grep -q 'font-family:[[:space:]]*Jersey' public/site.css 2>/dev/null; then
+  [[ -s public/jersey-OFL.txt ]] || fail "public/jersey-OFL.txt is required while site.css bundles Jersey"
+fi
+
+echo "site/public ok"

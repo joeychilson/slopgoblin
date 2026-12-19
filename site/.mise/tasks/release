@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-#MISE description="Deploy committed public/ to slopgoblin.app on Railway"
+#MISE description="Verify and deploy committed public/ to slopgoblin.app on Railway"
+#MISE tools={railway="5"}
 set -euo pipefail
 
 [[ -z $(git status --porcelain -- .) ]] || { echo "release: commit the changes in site/ first" >&2; exit 1; }
+mise run verify
+railway whoami >/dev/null 2>&1 || { echo "release: log in to Railway first (railway login)" >&2; exit 1; }
 # Without --ci, a script's `railway up` exits 0 before the build has run, even one that fails.
 railway up --website --project d863f278-decc-4ea1-97b4-a9ff14142f67 --service slopgoblin \
   --environment production --ci --message "$(git rev-parse --short HEAD)"

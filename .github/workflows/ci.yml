@@ -5,15 +5,16 @@ on:
     branches: [main]
 
 jobs:
-  extension:
+  verify:
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: extension
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           working_directory: extension
       - run: mise run verify
+        working-directory: extension
       - run: mise run build
+        working-directory: extension
+      - run: mise run verify
+        working-directory: site

@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-#MISE description="Record the posts x.com loads while you browse, for the eval (load build/recorder/ unpacked once)"
+#MISE description="Record posts x.com loads while you browse, for eval (load build/recorder/ unpacked once)"
 set -euo pipefail
-bun install --frozen-lockfile --silent
-bun eval/record.ts
+
+if ! log=$(bun install --frozen-lockfile --silent 2>&1); then
+  printf '%s\n' "$log" >&2
+  exit 1
+fi
+
+bun --no-env-file eval/record.ts

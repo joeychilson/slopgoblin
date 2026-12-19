@@ -1,21 +1,18 @@
 # Slop Goblin
 
-Each top-level folder is one thing that ships, with its own `.mise/` tasks (run them from inside the folder). Folders
-share no code.
+`extension/` (the Chrome extension) and `site/` (`slopgoblin.app`, static files on Railway) ship independently, with
+their own `.mise/` tasks run from inside each folder. Read `extension/AGENTS.md` before changing `extension/`.
 
-- `extension/`: the Chrome extension. Read `extension/AGENTS.md` before changing it.
-- `site/`: slopgoblin.app, static files on Railway.
+## External contracts
 
-## Contracts
-
-- `PRIVACY.md` on `main` is the privacy policy the Chrome Web Store listing links to. Never move it, and keep it true:
-  change it with anything sent to Google, anything stored, or a permission.
-- The site's demo redraws the extension's popup and feed bar by hand, with its cuts, wording and group colors. When
-  any of those change in `extension/`, change `site/public/index.html` to match.
-- Releases are tagged `extension-v<version>` in one GitHub repository, the version in the zip's manifest. The Chrome
-  Web Store only takes a version above the one it has.
-- No real person's post goes in git. The site's posts and the tests' accounts are made up, and the eval's real posts
-  stay in gitignored folders.
-- A deploy of `site/` replaces everything slopgoblin.app serves, and only a committed `site/` deploys.
-- DNS stays on Cloudflare, and the slopgoblin.app record is DNS only: proxied, Cloudflare would keep old files for a year,
-  because Railway sends `s-maxage`.
+- **Privacy policy:** `PRIVACY.md` at the repo root on `main` is linked from the Chrome Web Store listing and
+  `slopgoblin.app`. Never move or rename it, and update it (along with Chrome Web Store data-usage disclosures)
+  whenever what is sent to Google, stored in the browser, or requested in manifest permissions changes.
+- **No real posts in git:** Never commit real users' posts or accounts. Test fixtures, synthetic eval pairs, and
+  `site/` demo posts must stay fictional; real X recordings and labels stay in gitignored `extension/eval/data/`.
+- **Release tags and versions:** Releases are tagged `extension-v<version>` in this repository, matching `manifest.json`
+  in the release zip. The Chrome Web Store only accepts versions strictly higher than the published version.
+- **Whole-site deploys:** Deploying `site/` replaces everything served at `slopgoblin.app` (including `_headers` and
+  `404.html`), and only committed `site/` files deploy.
+- **Unproxied DNS:** `slopgoblin.app` stays on Cloudflare as **DNS only** (unproxied). Railway sends long `s-maxage`
+  headers, so proxying through Cloudflare would cache stale site files for up to a year.

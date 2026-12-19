@@ -409,7 +409,8 @@ export function junk(odds: Odds, hide: (kind: Kind) => boolean): { p: number; ki
 /**
  * Hide when the score is above the cut, fit so about 1, 3 and 7 in 100 strangers' real posts get hidden in a feed. Junk is
  * about a fifth as common in the replies under a post, where those cuts would hide as many real replies as junk, so
- * replies have their own, for about 1 in 100 at Balanced.
+ * replies have their own, for about 1 in 100 at Balanced. When these change, also update `LEVELS` in `src/popup.ts`,
+ * the table in `../README.md`, and `CUTS`/`TRADE` in `../site/public/index.html`.
  */
 export const CUTS = {
   feed: { relaxed: 0.582, balanced: 0.406, strict: 0.294 },

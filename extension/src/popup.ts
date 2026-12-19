@@ -22,6 +22,7 @@ interface Undo {
   timer?: ReturnType<typeof setTimeout>;
 }
 
+// Keep in sync with the table in ../README.md and TRADE in ../site/public/index.html.
 const LEVELS: Record<Strictness, string> = {
   relaxed: "Hides 69% of junk and 1 in 100 real posts.",
   balanced: "Hides 81% of junk and 4 in 100 real posts.",

@@ -1,7 +1,6 @@
 # Slop Goblin
 
 [![CI](https://github.com/joeychilson/slopgoblin/actions/workflows/ci.yml/badge.svg)](https://github.com/joeychilson/slopgoblin/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A Chrome extension that hides AI slop, ragebait, clickbait, grifts, ads and other junk from your X feed.
 
@@ -45,13 +44,14 @@ exactly what's sent and what's kept.
 Needs [mise](https://mise.jdx.dev). The extension is in `extension/`; run these from there.
 
 ```
-mise run verify     # type check and tests, in a few seconds
+mise run verify     # type check and tests
 mise run build      # dist/, for Load unpacked on chrome://extensions
 mise run eval       # score the filter on labeled posts (GEMINI_API_KEY in .env.local)
-mise run release    # build, zip and publish extension-v<version> on GitHub; prints the zip for the Chrome Web Store
+mise run release    # verify, build, zip and publish extension-v<version> on GitHub
 ```
 
-`site/` is slopgoblin.app: `mise run release` there deploys what's committed to Railway.
+`site/` is slopgoblin.app: `mise run verify` checks the static site's files and required links, and `mise run release`
+deploys what's committed to Railway.
 
 ## License
 

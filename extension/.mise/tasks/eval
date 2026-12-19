@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-#MISE description="Score the filter on the labeled posts (--dry: count requests only; --misses: list the mistakes)"
+#MISE description="Score the filter on labeled posts (--dry: count requests only; --misses: list mistakes; --test: held-out split)"
 set -euo pipefail
-bun install --frozen-lockfile --silent
+
+if ! log=$(bun install --frozen-lockfile --silent 2>&1); then
+  printf '%s\n' "$log" >&2
+  exit 1
+fi
+
 bun eval/run.ts "$@"

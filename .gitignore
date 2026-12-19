@@ -5,5 +5,7 @@ build/
 .claude/worktrees/
 .env*
 **/.mise/config.local.toml
+**/.mise.local.toml
+**/mise.local.toml
 # Real people's posts never go in git.
 extension/eval/data/

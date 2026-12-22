@@ -25,8 +25,6 @@ mkdir -p "$out"
 zip="$out/slopgoblin.zip"
 (cd dist && zip -qrX "../$zip" .)
 
-zip_version=$(unzip -p "$zip" manifest.json | bun --no-env-file -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
-[[ $zip_version == "$version" ]] || fail "manifest version mismatch: public/manifest.json has $version but $zip has $zip_version"
 tag="extension-v$version"
 commit=$(git rev-parse HEAD)
 

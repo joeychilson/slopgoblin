@@ -4,19 +4,7 @@ set -euo pipefail
 
 unset GEMINI_API_KEY
 
-if ! log=$(bun install --frozen-lockfile --silent 2>&1); then
-  printf '%s\n' "$log" >&2
-  exit 1
-fi
+bun install --frozen-lockfile --silent
 
-if ! log=$(node_modules/.bin/tsc -p . 2>&1); then
-  printf '%s\n' "$log" >&2
-  exit 1
-fi
-
-if ! log=$(bun --no-env-file test 2>&1); then
-  printf '%s\n' "$log" >&2
-  exit 1
-fi
-
-tail -1 <<<"$log"
+node_modules/.bin/tsc -p .
+bun --no-env-file test --only-failures

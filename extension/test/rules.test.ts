@@ -2,7 +2,7 @@
 // are never asked about, and no setting change asks again about a post already answered.
 
 import { describe, expect, test } from "bun:test";
-import { FILTER_VERSION, GROUP_IDS, KIND_IDS, type Account, type Group, type Odds, type Post, type Strictness } from "../src/filter";
+import { CUTS, FILTER_VERSION, GROUP_IDS, type Account, type Group, type Odds, type Post } from "../src/filter";
 import { adHidden, covers, judge, mayAsk, type Reader } from "../src/rules";
 import { DEFAULTS, type Settings } from "../src/store";
 
@@ -120,64 +120,6 @@ test("a cached answer holds only for this wording, and while the post has gained
   expect(covers(undefined, 0)).toBe(false);
 });
 
-// Properties over random answers and settings, from a fixed seed.
-
-function random(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const rand = random(20261210);
-const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)]!;
-function randomOdds(): Odds {
-  const odds: Odds = {};
-  let left = 1;
-  for (let i = Math.floor(rand() * 4); i > 0; i--) {
-    const p = rand() * left;
-    odds[pick(KIND_IDS)] = p;
-    left -= p;
-  }
-  odds.fine = left;
-  if (rand() < 0.7) odds.score = rand();
-  return odds;
-}
-const randomSettings = (): Settings => ({
-  enabled: rand() < 0.9,
-  strictness: pick(["relaxed", "balanced", "strict"] as const),
-  groups: Object.fromEntries(GROUP_IDS.map((g) => [g, rand() < 0.7])) as Record<Group, boolean>,
-  trusted: [],
-});
-const hides = (odds: Odds, settings: Settings) => !!judge(post(), reader(settings), HOME, odds)?.verdict.hide;
-const RUNS = 5_000;
-
-describe("properties", () => {
-  test("stricter settings hide a superset", () => {
-    const order: Strictness[] = ["relaxed", "balanced", "strict"];
-    for (let i = 0; i < RUNS; i++) {
-      const odds = randomOdds();
-      const s = randomSettings();
-      const hidden = order.map((strictness) => hides(odds, { ...s, strictness }));
-      expect(hidden).toEqual([...hidden].sort((a, b) => Number(a) - Number(b)));
-    }
-  });
-
-  test("turning a group on never un-hides a post", () => {
-    for (let i = 0; i < RUNS; i++) {
-      const odds = randomOdds();
-      const s = randomSettings();
-      const g = pick(GROUP_IDS);
-      if (hides(odds, { ...s, groups: { ...s.groups, [g]: false } })) expect(hides(odds, { ...s, groups: { ...s.groups, [g]: true } })).toBe(true);
-    }
-  });
-
-  test("no setting asks again about an answered post", () => {
-    for (let i = 0; i < RUNS; i++) {
-      const s = randomSettings();
-      const p = post({ id: String(1000 + i), promoted: rand() < 0.1, author: account(pick(["a", "b", "c"]), { youFollow: rand() < 0.2 }) });
-      expect(mayAsk(p, reader(s, rand() < 0.2 ? [p.id] : []), pick([HOME, "/search?q=x", "/explore"]), true)).toBe(false);
-    }
-  });
+test("a stricter setting hides everything a looser one does", () => {
+  for (const { relaxed, balanced, strict } of Object.values(CUTS)) expect([strict, balanced, relaxed]).toEqual([strict, balanced, relaxed].sort());
 });

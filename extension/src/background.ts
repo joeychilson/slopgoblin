@@ -1,9 +1,9 @@
-// The service worker: the migration, the one queue of requests to Google across all tabs, the
-// key's state, the answer cache, the session's list of checked posts, usage and the badge.
-// Chrome may stop it at any moment: what must survive is in storage, and tabs ask again.
+// The service worker: requests to Google, at most four at once across all tabs, the answer cache,
+// the session's list of checked posts, usage and the badge. It holds no queue: a tab that must
+// wait is told how long. Chrome may stop it at any moment: what must survive is in storage.
 
 import { decide, FILTER_VERSION, textOnlyInput, type Input, type Odds } from "./filter";
-import { anyGroupOn, covers, listed } from "./rules";
+import { covers, listed } from "./rules";
 import * as store from "./store";
 import type { Asked, Checked, Hello, Lookup, Settings, Status, ToTab, ToWorker } from "./store";
 
@@ -21,20 +21,16 @@ chrome.runtime.onInstalled.addListener(() => {
 
 let settings: Settings = store.DEFAULTS;
 let letThrough = new Set<string>();
-let hasKey = false;
 let status: Status = {};
 let checked: Checked[] = [];
+let usage = store.readUsage(undefined);
 
 const ready = (async () => {
   await store.migrate();
-  const [{ settings: s }, local, session] = await Promise.all([
-    chrome.storage.sync.get("settings"),
-    chrome.storage.local.get(["letThrough", "notSlop"]),
-    chrome.storage.session.get(["status", "checked"]),
-  ]);
-  settings = store.readSettings(s);
-  letThrough = new Set(Object.keys(store.readLetThrough(local.letThrough, local.notSlop)));
-  hasKey = !!(await store.getKey());
+  const [local, session] = await Promise.all([chrome.storage.local.get("usage"), chrome.storage.session.get(["status", "checked"])]);
+  settings = await store.loadSettings();
+  letThrough = new Set(Object.keys(await store.loadLetThrough()));
+  usage = store.readUsage(local.usage);
   status = (session.status as Status | undefined) ?? {};
   checked = (session.checked as Checked[] | undefined) ?? [];
   updateBadge();
@@ -91,85 +87,43 @@ async function prune() {
 
 function setStatus(change: Partial<Status>) {
   const next: Status = { ...status, ...change };
-  for (const k of Object.keys(next) as (keyof Status)[]) if (next[k] === undefined || next[k] === false) delete next[k];
+  for (const k of Object.keys(next) as (keyof Status)[]) if (!next[k]) delete next[k];
   if (JSON.stringify(next) === JSON.stringify(status)) return;
   status = next;
   void chrome.storage.session.set({ status });
 }
 
-// The queue: posts on screen first, then by distance below it, at most 4 requests in flight.
+// Asking Google. Two tabs with the same post share one request.
 
-interface Job {
-  tab: number;
-  id: string;
-  input: Input;
-  context: number;
-  priority: number;
-  resolve: (r: Asked) => void;
-}
-
-const waiting = new Map<string, Job>();
-const active = new Map<string, { context: number; waiters: ((r: Asked) => void)[] }>();
-let inFlight = 0;
-// After a pause, one request probes before the rest follow.
-let probing = false;
+const flights = new Map<string, Promise<Asked>>();
+/** Nothing to do until a new key is saved, when tabs are told to retry. */
+const NO_KEY: Asked = { wait: DAY };
 // Google sometimes rejects a good key for a few seconds; only a later request's rejection counts.
 let rejectedAt: number | undefined;
-let resumeTimer: ReturnType<typeof setTimeout> | undefined;
 
-const stopped = () => !hasKey || !!status.badKey || !settings.enabled || !anyGroupOn(settings);
-
-function stopAll() {
-  for (const job of waiting.values()) job.resolve({ stopped: true });
-  waiting.clear();
+async function ask({ id, input, context }: Extract<ToWorker, { type: "ask" }>): Promise<Asked> {
+  const cached = (await lookup([{ id, context }]))[id];
+  if (cached) return { odds: cached };
+  const flight = `${id}:${context}`;
+  const running = flights.get(flight);
+  if (running) return running;
+  if (status.badKey) return NO_KEY;
+  const pause = (status.pausedUntil ?? 0) - Date.now();
+  if (pause > 0) return { wait: pause };
+  // A pause that's over stays set until Google answers, so one request probes before the rest follow.
+  if (flights.size >= (status.pausedUntil ? 1 : MAX_IN_FLIGHT)) return { wait: 250 };
+  const asked = judge(id, input, context).finally(() => flights.delete(flight));
+  flights.set(flight, asked);
+  return asked;
 }
 
-function schedule() {
-  if (stopped()) return stopAll();
-  const wait = (status.pausedUntil ?? 0) - Date.now();
-  if (wait > 0) {
-    clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(schedule, wait);
-    return;
-  }
-  if (status.pausedUntil) {
-    setStatus({ pausedUntil: undefined });
-    probing = true;
-  }
-  while (inFlight < (probing ? 1 : MAX_IN_FLIGHT) && waiting.size) {
-    let best: [string, Job] | undefined;
-    for (const entry of waiting) if (!best || entry[1].priority < best[1].priority) best = entry;
-    const job = best![1];
-    waiting.delete(best![0]);
-    const running = active.get(job.id);
-    if (running && (job.context & ~running.context) === 0) {
-      running.waiters.push(job.resolve);
-      continue;
-    }
-    const flight = { context: job.context, waiters: [job.resolve] };
-    active.set(job.id, flight);
-    inFlight++;
-    void run(job, flight).finally(() => {
-      if (active.get(job.id) === flight) active.delete(job.id);
-      inFlight--;
-      schedule();
-    });
-  }
-}
-
-function finish(flight: { waiters: ((r: Asked) => void)[] }, r: Asked) {
-  for (const resolve of flight.waiters) resolve(r);
-  flight.waiters.length = 0;
-}
-
-async function run(job: Job, flight: { context: number; waiters: ((r: Asked) => void)[] }) {
-  let input = job.input;
+async function judge(id: string, input: Input, context: number): Promise<Asked> {
   for (let failures = 0; ; ) {
     const key = await store.getKey();
-    if (!key) return finish(flight, { stopped: true });
+    if (!key) return NO_KEY;
     const sent = Date.now();
     const a = await decide(input, key);
-    if (a.kind !== "wait") probing = false;
+    if (a.kind !== "wait" && (status.pausedUntil ?? 0) < Date.now()) setStatus({ pausedUntil: undefined });
     switch (a.kind) {
       case "judged":
       case "refused": {
@@ -177,89 +131,44 @@ async function run(job: Job, flight: { context: number; waiters: ((r: Asked) => 
         const odds: Odds = a.kind === "judged" ? a.odds : { nsfw: 1 };
         rejectedAt = undefined;
         setStatus({ offline: undefined, error: undefined });
-        countUsage(a.tokens);
-        await (await answers("readwrite")).put({ id: job.id, odds, context: job.context, version: FILTER_VERSION, seen: Date.now() } satisfies Answer);
-        return finish(flight, { odds });
+        usage = store.readUsage(usage);
+        usage.posts++;
+        usage.tokens += a.tokens;
+        void chrome.storage.local.set({ usage });
+        await (await answers("readwrite")).put({ id, odds, context, version: FILTER_VERSION, seen: Date.now() } satisfies Answer);
+        return { odds };
       }
       case "bad-media":
-        if (input.length === 1) return finish(flight, { gaveUp: true });
+        if (input.length === 1) return { gaveUp: true };
         input = textOnlyInput(input);
         continue;
       case "wait":
         setStatus({ pausedUntil: Math.max(status.pausedUntil ?? 0, Date.now() + a.ms) });
-        // Requeue the original job and any deduplicated waiters.
-        waiting.set(`${job.tab}:${job.id}`, {
-          ...job,
-          resolve: (r) => finish(flight, r),
-        });
-        return;
+        return { wait: a.ms };
       case "failed":
-        if (!a.retry) {
-          setStatus({ error: a.message });
-          return finish(flight, { gaveUp: true });
+        if (a.retry && ++failures < 3) {
+          await new Promise((r) => setTimeout(r, failures === 1 ? 1000 : 3000));
+          continue;
         }
-        if (++failures === 3) {
-          setStatus({ offline: true });
-          return finish(flight, { gaveUp: true });
-        }
-        await new Promise((r) => setTimeout(r, failures === 1 ? 1000 : 3000));
-        continue;
+        setStatus(a.retry ? { offline: true } : { error: a.message });
+        return { gaveUp: true };
       case "bad-key":
         if (rejectedAt !== undefined && sent > rejectedAt) {
           setStatus({ badKey: a.message });
-          stopAll();
-          return finish(flight, { stopped: true });
+          return NO_KEY;
         }
         rejectedAt ??= Date.now();
-        return finish(flight, { gaveUp: true });
+        return { gaveUp: true };
     }
   }
 }
 
-async function ask(tab: number, msg: Extract<ToWorker, { type: "ask" }>): Promise<Asked> {
-  const cached = (await lookup([msg]))[msg.id];
-  if (cached) return { odds: cached };
-  if (stopped()) return { stopped: true };
-  return new Promise((resolve) => {
-    const running = active.get(msg.id);
-    if (running && (msg.context & ~running.context) === 0) {
-      running.waiters.push(resolve);
-      return;
-    }
-    const key = `${tab}:${msg.id}`;
-    waiting.get(key)?.resolve({ dropped: true });
-    waiting.set(key, { tab, id: msg.id, input: msg.input, context: msg.context, priority: msg.priority, resolve });
-    schedule();
-  });
-}
-
-// Usage for the current UTC month, written at most once a second.
-
-let unwritten = { posts: 0, tokens: 0 };
-let usageTimer: ReturnType<typeof setTimeout> | undefined;
-
-function countUsage(tokens: number) {
-  unwritten.posts++;
-  unwritten.tokens += tokens;
-  usageTimer ??= setTimeout(async () => {
-    usageTimer = undefined;
-    const add = unwritten;
-    unwritten = { posts: 0, tokens: 0 };
-    const u = store.readUsage((await chrome.storage.local.get("usage")).usage);
-    await chrome.storage.local.set({ usage: { month: u.month, posts: u.posts + add.posts, tokens: u.tokens + add.tokens } });
-  }, 1000);
-}
-
 // The session's checked posts, newest first, and the badge that counts the hidden ones.
 
-let checkedTimer: ReturnType<typeof setTimeout> | undefined;
-
-function saveChecked() {
+function setChecked(next: Checked[]) {
+  checked = next;
   updateBadge();
-  checkedTimer ??= setTimeout(() => {
-    checkedTimer = undefined;
-    void chrome.storage.session.set({ checked });
-  }, 250);
+  void chrome.storage.session.set({ checked });
 }
 
 function addChecked(entries: Checked[]) {
@@ -274,8 +183,7 @@ function addChecked(entries: Checked[]) {
       fresh.push(e);
     }
   }
-  checked = [...fresh.sort((a, b) => b.at - a.at), ...checked].slice(0, store.CHECKED_CAP);
-  saveChecked();
+  setChecked([...fresh.sort((a, b) => b.at - a.at), ...checked].slice(0, store.CHECKED_CAP));
 }
 
 function updateBadge() {
@@ -298,13 +206,7 @@ async function handle(msg: ToWorker, tab: number): Promise<unknown> {
     case "lookup":
       return lookup(msg.posts);
     case "ask":
-      return ask(tab, msg);
-    case "cancel":
-      for (const id of msg.ids) {
-        waiting.get(`${tab}:${id}`)?.resolve({ dropped: true });
-        waiting.delete(`${tab}:${id}`);
-      }
-      return;
+      return ask(msg);
     case "checked":
       return addChecked(msg.entries);
     case "let":
@@ -316,10 +218,7 @@ async function handle(msg: ToWorker, tab: number): Promise<unknown> {
     }
     case "follow": {
       const h = msg.handle.toLowerCase();
-      if (msg.following) {
-        checked = checked.filter((e) => e.handle.toLowerCase() !== h);
-        saveChecked();
-      }
+      if (msg.following) setChecked(checked.filter((e) => e.handle.toLowerCase() !== h));
       return broadcast(msg, tab);
     }
   }
@@ -333,22 +232,13 @@ chrome.runtime.onMessage.addListener((msg: ToWorker, sender, reply) => {
   return true;
 });
 
-chrome.tabs.onRemoved.addListener((tab) => {
-  for (const [key, job] of waiting) if (job.tab === tab) waiting.delete(key);
-});
-
 chrome.storage.local.onChanged.addListener(async (changes) => {
   await ready;
-  if (changes.apiKey) {
-    hasKey = !!changes.apiKey.newValue;
-    if (hasKey) {
-      // A new key clears every state the old one left, and tabs retry what's on screen at once.
-      rejectedAt = undefined;
-      probing = false;
-      setStatus({ badKey: undefined, offline: undefined, error: undefined, pausedUntil: undefined });
-      void broadcast({ type: "retry" });
-    }
-    schedule();
+  if (changes.apiKey?.newValue) {
+    // A new key clears every state the old one left, and tabs retry what's on screen at once.
+    rejectedAt = undefined;
+    setStatus({ badKey: undefined, offline: undefined, error: undefined, pausedUntil: undefined });
+    void broadcast({ type: "retry" });
   }
   if (changes.letThrough || changes.notSlop) {
     letThrough = new Set(Object.keys(await store.loadLetThrough()));
@@ -362,5 +252,4 @@ chrome.storage.sync.onChanged.addListener(async (changes) => {
   await ready;
   settings = store.readSettings(changes.settings.newValue);
   updateBadge();
-  schedule();
 });

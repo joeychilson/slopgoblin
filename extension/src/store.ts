@@ -159,8 +159,7 @@ export const CHECKED_CAP = 3000;
 export type ToWorker =
   | { type: "hello" }
   | { type: "lookup"; posts: { id: string; context: number }[] }
-  | { type: "ask"; id: string; input: Input; context: number; priority: number }
-  | { type: "cancel"; ids: string[] }
+  | { type: "ask"; id: string; input: Input; context: number }
   | { type: "checked"; entries: Checked[] }
   | { type: "let"; id: string; on: boolean }
   | { type: "theme"; theme: Theme }
@@ -168,8 +167,8 @@ export type ToWorker =
 
 export type Hello = { letThrough: string[] };
 export type Lookup = Record<string, Odds>;
-/** `gaveUp`: try again later. `stopped`: not until the worker says so. `dropped`: cancelled before its turn. */
-export type Asked = { odds: Odds } | { gaveUp: true } | { stopped: true } | { dropped: true };
+/** `gaveUp`: try this post again later. `wait`: ask nothing for this many ms, or until told to retry. */
+export type Asked = { odds: Odds } | { gaveUp: true } | { wait: number };
 
 /** To content scripts, from the worker or the popup. */
 export type ToTab =

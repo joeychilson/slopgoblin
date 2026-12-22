@@ -23,17 +23,16 @@ let settings: Settings = DEFAULTS;
 let letThrough = new Set<string>();
 let viewer: Viewer = {};
 let path = location.pathname;
-// The worker said stop: no key, a rejected key, or filtering off. Until it says retry.
-let halted = false;
+/** The worker said to wait: Google asked for a pause, or there's no working key. Ends early when it says retry. */
+let waitUntil = 0;
 let unreadable = false;
 let theme: Theme | undefined;
 
 const posts = new Map<string, Post>();
 const answers = new Map<string, { odds: Odds; context: number }>();
-/** The context each post was last looked up in the worker's cache with. */
-const looked = new Map<string, number>();
 const asking = new Set<string>();
-const gaveUp = new Map<string, { at: number; away: boolean }>();
+/** When each post last couldn't be judged. */
+const gaveUp = new Map<string, number>();
 /** Posts the reader opened with Show. */
 const opened = new Set<string>();
 /** Posts in a run the reader unrolled with its Show, until its Hide. */
@@ -127,7 +126,7 @@ function evict() {
   for (const id of posts.keys()) {
     if (posts.size <= MAX_POSTS) break;
     if (drawn.has(id) || asking.has(id)) continue;
-    for (const m of [posts, answers, looked, gaveUp, reported, hiddenHere]) m.delete(id);
+    for (const m of [posts, answers, gaveUp, reported, hiddenHere]) m.delete(id);
     link("", id);
     link(id, "");
   }
@@ -142,16 +141,13 @@ function applyFollow(handle: string, following: boolean, here: boolean) {
 
 // Cached answers come back before most posts are drawn, so they fold before they paint.
 
-async function lookup(list: Post[]) {
+async function lookup(list: Iterable<Post>) {
   const r = reader();
-  const want = list.filter((p) => !sureOdds(p) && !exempt(p, r) && !covered(p) && looked.get(p.id) !== contextOf(p));
-  if (!want.length) return;
-  for (const p of want) looked.set(p.id, contextOf(p));
-  const found = await send<Lookup>({ type: "lookup", posts: want.map((p) => ({ id: p.id, context: contextOf(p) })) });
-  if (!found) return void want.forEach((p) => looked.delete(p.id));
-  const hits = want.filter((p) => found[p.id]);
-  for (const p of hits) answers.set(p.id, { odds: found[p.id]!, context: contextOf(p) });
-  if (hits.length) resyncAll();
+  const want = [...list].filter((p) => !sureOdds(p) && !exempt(p, r) && !covered(p)).map((p) => ({ id: p.id, context: contextOf(p) }));
+  const found = want.length && (await send<Lookup>({ type: "lookup", posts: want }));
+  if (!found) return;
+  for (const { id, context } of want) if (found[id]) answers.set(id, { odds: found[id], context });
+  resyncAll();
 }
 
 // Asking: posts on screen first, then those drawn below by distance, up to a screen down.
@@ -161,53 +157,38 @@ const pumpSoon = () => void (pumpTimer ??= setTimeout(pump, 50));
 
 function pump() {
   pumpTimer = undefined;
-  if (dead || !ready || halted || !settings.enabled || !anyGroupOn(settings)) return;
-  const vh = innerHeight;
   const now = Date.now();
+  if (dead || !ready || now < waitUntil || !settings.enabled || !anyGroupOn(settings)) return;
   const r = reader();
-  const drawn = new Map<string, DOMRect>();
+  const queue: { post: Post; distance: number }[] = [];
   for (const [cell, c] of cells) {
     if (!cell.isConnected) {
       cells.delete(cell);
       deferred.delete(cell);
-    } else if (c.key && posts.has(c.key)) drawn.set(c.key, cell.getBoundingClientRect());
-  }
-  // A post scrolled above the screen before its turn leaves the queue until it's back in view.
-  const cancel = [...asking].filter((id) => (drawn.get(id)?.bottom ?? 0) <= 0);
-  if (cancel.length) {
-    for (const id of cancel) asking.delete(id);
-    void send({ type: "cancel", ids: cancel });
-  }
-  const toLookUp: Post[] = [];
-  const queue: { post: Post; priority: number }[] = [];
-  for (const [id, rect] of drawn) {
-    const post = posts.get(id)!;
-    const inView = rect.bottom > 0 && rect.top < vh;
-    const gave = gaveUp.get(id);
-    if (gave) {
-      if (!inView) gave.away = true;
-      else if (!gave.away && now - gave.at < GAVE_UP_MS) continue;
+      continue;
     }
-    if (asking.has(id) || rect.bottom <= 0 || rect.top >= 2 * vh || !mayAsk(post, r, path, covered(post))) continue;
-    if (looked.get(id) !== contextOf(post)) toLookUp.push(post);
-    else queue.push({ post, priority: inView ? 0 : rect.top - vh });
+    const post = c.key && posts.get(c.key);
+    if (!post) continue;
+    const { top, bottom } = cell.getBoundingClientRect();
+    // One that couldn't be judged is tried again after a while, or when it's scrolled away and back.
+    if (bottom <= 0 || top >= 2 * innerHeight) gaveUp.delete(post.id);
+    else if (!asking.has(post.id) && now - (gaveUp.get(post.id) ?? 0) > GAVE_UP_MS && mayAsk(post, r, path, covered(post))) queue.push({ post, distance: Math.max(0, top - innerHeight) });
   }
-  if (toLookUp.length) void lookup(toLookUp).then(pumpSoon);
-  queue.sort((a, b) => a.priority - b.priority);
-  for (const { post, priority } of queue.slice(0, MAX_ASKING - asking.size)) void ask(post, priority);
+  queue.sort((a, b) => a.distance - b.distance);
+  for (const { post } of queue.slice(0, MAX_ASKING - asking.size)) void ask(post);
 }
 
-async function ask(post: Post, priority: number) {
+async function ask(post: Post) {
   const { id } = post;
   const context = contextOf(post);
   asking.add(id);
-  gaveUp.delete(id);
-  const res = await send<Asked>({ type: "ask", id, input: buildInput(post), context, priority });
+  const res = await send<Asked>({ type: "ask", id, input: buildInput(post), context });
   asking.delete(id);
-  if (dead) return;
-  if (!res || "gaveUp" in res) gaveUp.set(id, { at: Date.now(), away: false });
-  else if ("stopped" in res) halted = true;
-  else if ("odds" in res) {
+  if (!res || "gaveUp" in res) gaveUp.set(id, Date.now());
+  else if ("wait" in res) {
+    waitUntil = Math.max(waitUntil, Date.now() + res.wait);
+    setTimeout(pumpSoon, res.wait);
+  } else {
     answers.set(id, { odds: res.odds, context });
     resyncAll();
   }
@@ -639,11 +620,10 @@ function setSettings(next: Settings) {
       opened.add(id);
     }
   }
-  const wasAsking = settings.enabled && anyGroupOn(settings);
   settings = next;
-  if (!wasAsking && settings.enabled && anyGroupOn(settings)) halted = false;
   resyncAll();
-  pumpSoon();
+  // Posts that were exempt until now may have answers already.
+  void lookup(posts.values()).then(pumpSoon);
 }
 
 // The popup's list of checked posts
@@ -772,7 +752,7 @@ function onMessage(msg: ToTab, _: unknown, reply: (r: unknown) => void) {
     case "letThrough":
       return setLetThrough(new Set(msg.ids));
     case "retry":
-      halted = false;
+      waitUntil = 0;
       gaveUp.clear();
       return pumpSoon();
     case "follow":

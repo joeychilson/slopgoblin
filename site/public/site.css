@@ -140,7 +140,7 @@ h1 img { display: block; margin: auto; width: min(97%, 544px); height: auto; }
   .wrap { width: calc(100% - 32px); }
   nav { height: 60px; font-size: 21px; gap: clamp(10px, 4vw, 18px); }
   .brand { font-size: 24px; }
-  .brand svg { width: 33px; height: 24px; }
+  .brand .goblin { --px: 1.5px; }
   .source svg { display: none; }
   .pitch { padding-top: 23px; }
   .pitch p { font-size: clamp(16px, 4.6vw, 19px); max-width: 21em; }

@@ -63,7 +63,7 @@
 /* The popup, drawn to the extension's own measures. */
 .popup { width: 100%; max-width: 360px; overflow: hidden; border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
 .top { display: flex; align-items: center; gap: 4px; height: 59px; padding: 14px 12px 8px 14px; }
-.goblin { position: relative; width: 44px; height: 32px; margin: -4px 8px 0 0; flex: none; }
+.top .goblin { margin: -4px 8px 0 0; }
 .top h3 { font-size: 20px; line-height: 23px; letter-spacing: -.02em; margin-right: auto; }
 .ib { padding: 6px; color: var(--muted); display: flex; }
 .ib:hover { color: var(--ink); }
@@ -106,12 +106,11 @@
 .seg button[aria-pressed="true"] { color: var(--navy); }
 .trade { margin-top: 9px; min-height: 1.4em; font-size: 12.5px; line-height: 1.4; color: var(--dock-muted); text-align: center; text-wrap: balance; }
 
-.chomp .gob-idle { animation: chomp-idle .5s steps(1) 1; }
-.chomp .gob-chomp { animation: chomp .5s steps(1) 1; }
-.gob-chomp { visibility: hidden; }
-.goblin svg { position: absolute; inset: 0; }
-@keyframes chomp { 0%, 50% { visibility: visible; } 25%, 75%, 100% { visibility: hidden; } }
-@keyframes chomp-idle { 0%, 50% { visibility: hidden; } 25%, 75%, 100% { visibility: visible; } }
+/* The goblin's faces, 24 pixels apart: idle, chomp and asleep. */
+.goblin { --px: 2px; flex: none; width: calc(22 * var(--px)); height: calc(16 * var(--px)); background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAAAQBAMAAABZ1xRdAAAAMFBMVEUAAAAbKhKm6HJfuDobGxs/iij/87BaFibZcH//+vAAAAAAAAAAAAAAAAAAAAAAAACNs9hbAAAAAXRSTlMAQObYZgAAAJtJREFUeNqF0UEKwjAQheHJDTIMEdd6guGh6NoTFE8gSK9QspQeInhbkzYtgpk6i/Ix/DSBkKdlHFnm1Wzaaf5y3oi3PXo+AOwutmmvOAKQF9l2I8qU3DTJZKVNs0C5WsvvG03/wK6vltxrq7nh/Pxz1lcTUnrH2P3cIUz9vA9DmW57bzUxDik1nE+S2rg7cD351Wi4PB0vz9zyB9I0Pph10qAmAAAAAElFTkSuQmCC) 0 0 / calc(70 * var(--px)) auto; image-rendering: pixelated; }
+.goblin.asleep { background-position-x: calc(-48 * var(--px)); }
+.goblin.chomp { animation: chomp .5s steps(1); }
+@keyframes chomp { 0%, 50% { background-position-x: calc(-24 * var(--px)); } 25%, 75%, 100% { background-position-x: 0; } }
 
 /* The feed, in X's own colors and measures. */
 .feed { width: 100%; max-height: var(--panel); scrollbar-width: thin; background: var(--x-bg); color: var(--x-ink); border-radius: 12px; overflow: auto; font-size: 15px; line-height: 20px; }
@@ -202,10 +201,7 @@ footer p { flex-basis: 100%; font-size: 13px; }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="g-idle" viewBox="0 0 22 16" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM21 0h1v1h-1zM0 1h2v1h-2zM20 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM8 2h6v1h-6zM18 2h1v1h-1zM20 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM6 3h2v1h-2zM14 3h2v1h-2zM17 3h1v1h-1zM20 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM3 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM17 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM13 7h3v1h-3zM17 7h1v1h-1zM4 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM17 8h1v1h-1zM4 9h1v1h-1zM17 9h1v1h-1zM4 10h1v1h-1zM17 10h1v1h-1zM4 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM17 12h1v1h-1zM4 13h1v1h-1zM17 13h1v1h-1zM5 14h1v1h-1zM16 14h1v1h-1zM6 15h10v1h-10z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM19 2h1v1h-1zM3 3h1v1h-1zM10 3h4v1h-4zM18 3h1v1h-1zM4 4h1v1h-1zM6 4h2v1h-2zM9 4h7v1h-7zM17 4h1v1h-1zM5 5h12v1h-12zM5 6h12v1h-12zM5 7h1v1h-1zM9 7h4v1h-4zM16 7h1v1h-1zM5 8h1v1h-1zM10 8h2v1h-2zM16 8h1v1h-1zM5 9h1v1h-1zM9 9h4v1h-4zM16 9h1v1h-1zM5 10h1v1h-1zM9 10h4v1h-4zM16 10h1v1h-1zM6 11h10v1h-10zM7 14h6v1h-6zM14 14h1v1h-1z"/><path fill="#d9707f" d="M2 3h1v1h-1zM19 3h1v1h-1zM3 4h1v1h-1zM18 4h1v1h-1zM4 5h1v1h-1zM17 5h1v1h-1z"/><path fill="#a6e872" d="M8 3h2v1h-2zM8 4h1v1h-1z"/><path fill="#fff3b0" d="M6 8h3v1h-3zM13 8h3v1h-3zM6 9h2v1h-2zM13 9h2v1h-2zM6 10h2v1h-2zM13 10h2v1h-2z"/><path fill="#1b1b1b" d="M8 9h1v1h-1zM15 9h1v1h-1zM8 10h1v1h-1zM15 10h1v1h-1z"/><path fill="#3f8a28" d="M5 11h1v1h-1zM16 11h1v1h-1zM5 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM16 13h1v1h-1zM6 14h1v1h-1zM15 14h1v1h-1z"/><path fill="#5a1626" d="M6 12h10v1h-10zM6 13h1v1h-1zM8 13h1v1h-1zM10 13h2v1h-2zM13 13h1v1h-1zM15 13h1v1h-1z"/><path fill="#fffaf0" d="M7 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM13 14h1v1h-1z"/></symbol>
-<symbol id="g-chomp" viewBox="0 0 22 16" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM21 0h1v1h-1zM0 1h2v1h-2zM20 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM8 2h6v1h-6zM18 2h1v1h-1zM20 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM6 3h2v1h-2zM14 3h2v1h-2zM17 3h1v1h-1zM20 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM3 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM17 6h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM14 7h1v1h-1zM17 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM4 9h1v1h-1zM17 9h1v1h-1zM4 10h1v1h-1zM17 10h1v1h-1zM4 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM17 12h1v1h-1zM4 13h1v1h-1zM17 13h1v1h-1zM5 14h1v1h-1zM16 14h1v1h-1zM6 15h10v1h-10z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM19 2h1v1h-1zM3 3h1v1h-1zM10 3h4v1h-4zM18 3h1v1h-1zM4 4h1v1h-1zM6 4h2v1h-2zM9 4h7v1h-7zM17 4h1v1h-1zM5 5h12v1h-12zM5 6h12v1h-12zM5 7h2v1h-2zM8 7h6v1h-6zM15 7h2v1h-2zM5 8h1v1h-1zM7 8h1v1h-1zM9 8h4v1h-4zM14 8h1v1h-1zM16 8h1v1h-1zM5 9h12v1h-12zM7 14h8v1h-8z"/><path fill="#d9707f" d="M2 3h1v1h-1zM19 3h1v1h-1zM3 4h1v1h-1zM18 4h1v1h-1zM4 5h1v1h-1zM17 5h1v1h-1z"/><path fill="#a6e872" d="M8 3h2v1h-2zM8 4h1v1h-1z"/><path fill="#3f8a28" d="M5 10h1v1h-1zM16 10h1v1h-1zM5 11h1v1h-1zM16 11h1v1h-1zM5 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM16 13h1v1h-1zM6 14h1v1h-1zM15 14h1v1h-1z"/><path fill="#fffaf0" d="M6 10h1v1h-1zM8 10h1v1h-1zM10 10h2v1h-2zM13 10h1v1h-1zM15 10h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1z"/><path fill="#5a1626" d="M7 10h1v1h-1zM9 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM6 11h10v1h-10zM6 12h10v1h-10zM6 13h1v1h-1zM8 13h1v1h-1zM10 13h2v1h-2zM13 13h1v1h-1zM15 13h1v1h-1z"/></symbol>
-<symbol id="g-asleep" viewBox="0 0 22 16" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM21 0h1v1h-1zM0 1h2v1h-2zM20 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM8 2h6v1h-6zM18 2h1v1h-1zM20 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM6 3h2v1h-2zM14 3h2v1h-2zM17 3h1v1h-1zM20 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM3 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM17 6h1v1h-1zM4 7h1v1h-1zM17 7h1v1h-1zM4 8h1v1h-1zM17 8h1v1h-1zM4 9h1v1h-1zM17 9h1v1h-1zM4 10h1v1h-1zM6 10h3v1h-3zM13 10h3v1h-3zM17 10h1v1h-1zM4 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM17 12h1v1h-1zM4 13h1v1h-1zM9 13h4v1h-4zM17 13h1v1h-1zM5 14h1v1h-1zM16 14h1v1h-1zM6 15h10v1h-10z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM19 2h1v1h-1zM3 3h1v1h-1zM10 3h4v1h-4zM18 3h1v1h-1zM4 4h1v1h-1zM6 4h2v1h-2zM9 4h7v1h-7zM17 4h1v1h-1zM5 5h12v1h-12zM5 6h12v1h-12zM5 7h12v1h-12zM5 8h12v1h-12zM5 9h12v1h-12zM5 10h1v1h-1zM9 10h4v1h-4zM16 10h1v1h-1zM6 11h10v1h-10zM6 12h10v1h-10zM6 13h3v1h-3zM13 13h3v1h-3zM7 14h8v1h-8z"/><path fill="#d9707f" d="M2 3h1v1h-1zM19 3h1v1h-1zM3 4h1v1h-1zM18 4h1v1h-1zM4 5h1v1h-1zM17 5h1v1h-1z"/><path fill="#a6e872" d="M8 3h2v1h-2zM8 4h1v1h-1z"/><path fill="#3f8a28" d="M5 11h1v1h-1zM16 11h1v1h-1zM5 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM16 13h1v1h-1zM6 14h1v1h-1zM15 14h1v1h-1z"/></symbol>
-<symbol id="g-tiny" viewBox="0 0 16 11" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM15 0h1v1h-1zM0 1h2v1h-2zM14 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM6 2h4v1h-4zM12 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM4 3h2v1h-2zM10 3h2v1h-2zM14 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM9 5h3v1h-3zM13 5h1v1h-1zM2 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM4 10h8v1h-8z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM13 2h1v1h-1zM3 3h1v1h-1zM7 3h3v1h-3zM12 3h1v1h-1zM4 4h8v1h-8zM3 5h1v1h-1zM7 5h2v1h-2zM12 5h1v1h-1zM3 6h1v1h-1zM7 6h2v1h-2zM12 6h1v1h-1zM4 7h8v1h-8zM5 9h6v1h-6z"/><path fill="#d9707f" d="M2 3h1v1h-1zM13 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1z"/><path fill="#a6e872" d="M6 3h1v1h-1z"/><path fill="#fff3b0" d="M4 6h2v1h-2zM10 6h1v1h-1z"/><path fill="#1b1b1b" d="M11 6h1v1h-1z"/><path fill="#3f8a28" d="M3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#5a1626" d="M4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1z"/><path fill="#fffaf0" d="M5 8h1v1h-1zM7 8h2v1h-2zM10 8h1v1h-1z"/></symbol>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="g-tiny" viewBox="0 0 16 11" shape-rendering="crispEdges"><path fill="#1b2a12" d="M0 0h1v1h-1zM15 0h1v1h-1zM0 1h2v1h-2zM14 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM6 2h4v1h-4zM12 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM4 3h2v1h-2zM10 3h2v1h-2zM14 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM9 5h3v1h-3zM13 5h1v1h-1zM2 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM4 10h8v1h-8z"/><path fill="#5fb83a" d="M2 2h1v1h-1zM13 2h1v1h-1zM3 3h1v1h-1zM7 3h3v1h-3zM12 3h1v1h-1zM4 4h8v1h-8zM3 5h1v1h-1zM7 5h2v1h-2zM12 5h1v1h-1zM3 6h1v1h-1zM7 6h2v1h-2zM12 6h1v1h-1zM4 7h8v1h-8zM5 9h6v1h-6z"/><path fill="#d9707f" d="M2 3h1v1h-1zM13 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1z"/><path fill="#a6e872" d="M6 3h1v1h-1z"/><path fill="#fff3b0" d="M4 6h2v1h-2zM10 6h1v1h-1z"/><path fill="#1b1b1b" d="M11 6h1v1h-1z"/><path fill="#3f8a28" d="M3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#5a1626" d="M4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1z"/><path fill="#fffaf0" d="M5 8h1v1h-1zM7 8h2v1h-2zM10 8h1v1h-1z"/></symbol>
 <symbol id="chrome" viewBox="0 0 24 24" fill="currentColor">
   <circle cx="12" cy="12" r="4.3"/>
   <path d="M2 5.4a12 12 0 0 1 20.3.4H12a6.2 6.2 0 0 0-5.9 4.3ZM1 7.3l5.6 7.8a6.2 6.2 0 0 0 7 2.9l-3 5.9A12 12 0 0 1 1 7.3ZM23.2 7.7a12 12 0 0 1-10.5 16.28l4.8-9.1a6.2 6.2 0 0 0-1-7.18Z"/>
@@ -218,7 +214,7 @@ footer p { flex-basis: 100%; font-size: 13px; }
 </svg>
 <header class="world">
   <nav class="wrap">
-    <a class="brand" href="/"><svg class="gob" width="44" height="32" aria-hidden="true"><use href="#g-idle"/></svg>Slop Goblin</a>
+    <a class="brand" href="/"><span class="goblin" aria-hidden="true"></span>Slop Goblin</a>
     <a class="demo" href="#demo">Try it</a>
     <a href="#setup">Setup</a>
     <a class="source" href="https://github.com/joeychilson/slopgoblin">
@@ -265,10 +261,7 @@ footer p { flex-basis: 100%; font-size: 13px; }
       <div class="popup" id="popup">
         <div id="home">
           <div class="top">
-            <span class="goblin" id="goblin" aria-hidden="true">
-              <svg class="gob gob-idle" width="44" height="32"><use href="#g-idle"/></svg>
-              <svg class="gob gob-chomp" width="44" height="32"><use href="#g-chomp"/></svg>
-            </span>
+            <span class="goblin" id="goblin" aria-hidden="true"></span>
             <h3>Hidden lately</h3>
             <button class="ib" id="settings" aria-label="Settings">
               <svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM9 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>
@@ -407,7 +400,7 @@ function render() {
   const hidden = POSTS.filter((p) => verdict(p));
   if (hidden.length > $('rows').querySelectorAll('.row').length) replay($('goblin'), 'chomp');
   $('filtering').setAttribute('aria-checked', state.enabled);
-  $('goblin').querySelector('.gob-idle use').setAttribute('href', state.enabled ? '#g-idle' : '#g-asleep');
+  $('goblin').classList.toggle('asleep', !state.enabled);
   $('off').hidden = state.enabled;
   $('rows').hidden = $('dock').hidden = !state.enabled;
   $('levels').style.setProperty('--level', Object.keys(CUTS).indexOf(state.level));

@@ -83,12 +83,19 @@
 .rows::after { content: ""; position: sticky; bottom: -16px; display: block; height: 38px; margin-top: -38px; background: linear-gradient(transparent, var(--bg) 76%); pointer-events: none; }
 .row.open { background: var(--hover); }
 .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 13px system-ui; color: #fff; background: oklch(.7 .1 var(--h)); }
-.nm { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The whole row is its button, but for the dots, which take a finger's room around them. */
+.bd { min-width: 0; text-align: left; }
+.bd::before, .more::before { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+.more::before { inset: -10px -6px -10px -8px; }
+.play .bd:focus-visible { outline: none; }
+.bd:focus-visible::before { outline: 3px solid var(--focus); outline-offset: -3px; }
+.row:hover { background: var(--hover); }
+.nm { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .grp { display: flex; gap: 6px; margin: 14px 0 2px; padding: 0 8px; color: var(--gc); font-size: 11.5px; font-weight: 700; line-height: 1.2; letter-spacing: .05em; text-transform: uppercase; }
 .grp:first-child { margin-top: 2px; }
 .grp .n { color: var(--faint); font-weight: 600; }
 .tx { font-size: 13px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.more { display: grid; place-items: center; height: 22px; color: var(--muted); border-radius: 4px; }
+.more { position: relative; display: grid; place-items: center; height: 22px; color: var(--muted); border-radius: 4px; }
 .more:hover, .row.open .more { color: var(--ink); background: var(--well); }
 .more svg { fill: currentColor; }
 .menu { position: absolute; z-index: 5; right: 6px; top: 36px; min-width: 220px; max-width: calc(100% - 12px); padding: 4px; background: var(--menu); border: 2px solid var(--menu-line); border-radius: 4px; box-shadow: 4px 4px 0 var(--menu-shadow); }
@@ -381,7 +388,6 @@ function settings(show) {
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const lower = (s) => (/^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 const ICON = {
-  eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   trust: 'M15 19.5c0-3-2.7-5.5-6-5.5s-6 2.5-6 5.5M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6M16 11h6',
 };
@@ -411,10 +417,9 @@ function render() {
   $('rows').innerHTML = hidden.length
     ? groups.map(([g, posts]) => `<li class="grp g-${g}"><span>${KINDS[g]}</span><span class="n">${posts.length}</span></li>` + posts.map((p) => {
         const open = state.menu === p.id;
-        const items = [['eye', 'show', 'Show in feed']];
-        if (!p.sure) items.push(['check', 'let', `Not ${lower(p.label)}`], ['trust', 'trust', `Always show ${p.name}`]);
+        const items = [['check', 'let', 'Don’t hide this post'], ['trust', 'trust', `Always show ${p.name}`]];
         const menu = open ? `<div class="menu">${items.map(([i, act, t]) => `<button data-act="${act}" data-id="${p.id}">${icon(ICON[i])}<span>${esc(t)}</span></button>`).join('')}</div>` : '';
-        return `<li class="row${open ? ' open' : ''}">${avatar(p)}<div><div class="nm">${esc(p.name)}</div><div class="tx">${esc(p.text)}</div></div><button class="more" data-menu="${p.id}" aria-label="Actions for ${esc(p.name)}" aria-expanded="${open}"><svg width="16" height="4" viewBox="0 0 16 4"><rect width="4" height="4"/><rect x="6" width="4" height="4"/><rect x="12" width="4" height="4"/></svg></button>${menu}</li>`;
+        return `<li class="row${open ? ' open' : ''}">${avatar(p)}<button class="bd" data-act="show" data-id="${p.id}" title="Show post"><span class="nm">${esc(p.name)}</span><span class="tx">${esc(p.text)}</span></button>${p.sure ? '' : `<button class="more" data-menu="${p.id}" aria-label="Actions for ${esc(p.name)}" aria-expanded="${open}"><svg width="16" height="4" viewBox="0 0 16 4"><rect width="4" height="4"/><rect x="6" width="4" height="4"/><rect x="12" width="4" height="4"/></svg></button>`}${menu}</li>`;
       }).join('')).join('')
     : '<li class="empty">Nothing hidden yet. Posts get checked as you scroll.</li>';
   // Near the bottom of the list, a menu opens upward rather than under the dock.
@@ -444,7 +449,7 @@ function render() {
     }
     if (v && !state.open.has(p.id)) return head + row([p], `data-open="${p.id}"`, `<b>${esc(v)}</b> from ${esc(p.name)}`, 'Show');
     if (v) {
-      const argue = p.sure ? '' : `<button data-act="let" data-id="${p.id}">Not ${esc(lower(p.label))}</button><button data-act="trust" data-id="${p.id}">Always show ${esc(p.name)}</button>`;
+      const argue = p.sure ? '' : `<button data-act="let" data-id="${p.id}">Don’t hide this post</button><button data-act="trust" data-id="${p.id}">Always show ${esc(p.name)}</button>`;
       return `${head}<div class="post shown"><div class="bar"><svg viewBox="0 0 16 11"><use href="#g-tiny"/></svg><b>${esc(v)}</b>${argue}<button class="link end" data-fold="${p.id}">Hide</button></div>${post}</div>`;
     }
     if (state.enabled && (state.let.has(p.id) || state.trusted.has(p.handle))) {
@@ -458,7 +463,8 @@ function render() {
 document.addEventListener('click', (e) => {
   const t = e.target.closest('.play button');
   if (!t && !state.menu) return;
-  const d = t?.dataset ?? {};
+  // A click meant to close a menu shouldn't open the post it lands on.
+  const d = state.menu && t?.matches('.bd') ? {} : t?.dataset ?? {};
   state.menu = d.menu && state.menu !== Number(d.menu) ? Number(d.menu) : 0;
   const post = POSTS.find((p) => p.id === Number(d.id ?? d.open ?? d.fold ?? d.undo));
   if (t === $('settings') || t === $('back')) settings(t === $('settings'));

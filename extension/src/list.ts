@@ -41,61 +41,85 @@ export function setText(e: Element, text: string) {
 let actions: { show(row: Row): void; release(row: Row, why: "post" | "author"): void };
 export const wire = (a: typeof actions) => void (actions = a);
 
-// Menus: one open at a time. It opens with its first item focused, the arrow keys move between
-// items, and Escape, a click outside or a choice closes it, with focus back on its button. A closed
-// menu is taken out of the page, so it never stretches the list or the popup.
+// The menu behind a row's dots. It opens with its first item focused, the arrow keys move between
+// items, and Escape, a click outside or a choice closes it, with focus back on the dots. Closed, it
+// is taken out of the page, so it never stretches the list or the popup.
 
-// Clicks in `anchor` are the opener's to handle.
-let menu: { el: HTMLElement; button: HTMLElement; anchor: HTMLElement } | undefined;
-const items = (m: HTMLElement) => [...m.querySelectorAll<HTMLElement>("[role^=menuitem]:not([hidden])")];
+const menu = el("div", "menu row-menu");
+menu.setAttribute("role", "menu");
+const items = ([["post", ICONS.check], ["author", ICONS.trust]] as const).map(([why, d]) => {
+  const b = el("button");
+  b.setAttribute("role", "menuitem");
+  b.tabIndex = -1;
+  b.innerHTML = `<span class="mi">${icon(d, 16)}</span><span class="ml">Don’t hide this post</span>`;
+  b.onclick = () => {
+    const row = drawn.get(opened!.dataset.id!)!;
+    closeMenu();
+    actions.release(row, why);
+  };
+  menu.append(b);
+  return b;
+});
+/** The row whose menu is open. */
+let opened: HTMLElement | undefined;
+const dots = (li: HTMLElement) => li.querySelector<HTMLElement>(".more")!;
 
-function openMenu(m: HTMLElement, button: HTMLElement, anchor: HTMLElement, flip?: (height: number) => boolean) {
+function openMenu(li: HTMLElement, row: Row) {
   closeMenu();
-  document.body.append(m);
-  anchor.classList.add("menu-open");
-  m.classList.toggle("up", flip?.(m.offsetHeight) ?? false);
+  setText(items[1]!.lastElementChild!, `Always show ${displayName(row.entry)}`);
+  document.body.append(menu);
+  opened = li;
+  li.classList.add("menu-open");
+  // Below the dots, or above them when the popup ends first and there's more room there.
+  const below = innerHeight - 8 - menu.getBoundingClientRect().top;
+  menu.classList.toggle("up", menu.offsetHeight > below && li.getBoundingClientRect().top > below);
   // Settle the closed style first, so the transition starts from the side the menu opens to.
-  void m.offsetHeight;
-  m.classList.add("open");
-  menu = { el: m, button, anchor };
-  button.setAttribute("aria-expanded", "true");
-  items(m)[0]?.focus();
+  void menu.offsetHeight;
+  menu.classList.add("open");
+  dots(li).setAttribute("aria-expanded", "true");
+  items[0]!.focus();
 }
 
 export function closeMenu() {
-  if (!menu) return;
-  const { el: m, button, anchor } = menu;
-  menu = undefined;
-  // Focus goes back to the button unless the reader has already put it somewhere else.
-  const focusLost = m.contains(document.activeElement) || document.activeElement === document.body;
-  // At once: a row menu pinned to a row that's gone would jump while it faded.
-  m.classList.remove("open", "up");
-  m.remove();
-  anchor.classList.remove("menu-open");
-  button.setAttribute("aria-expanded", "false");
-  if (focusLost && button.isConnected) button.focus();
+  if (!opened) return;
+  const li = opened;
+  opened = undefined;
+  // Focus goes back to the dots unless the reader has already put it somewhere else.
+  const focusLost = menu.contains(document.activeElement) || document.activeElement === document.body;
+  // At once: a menu pinned to a row that's gone would jump while it faded.
+  menu.classList.remove("open", "up");
+  menu.remove();
+  li.classList.remove("menu-open");
+  dots(li).setAttribute("aria-expanded", "false");
+  if (focusLost && li.isConnected) dots(li).focus();
 }
 
 document.addEventListener("keydown", (e) => {
-  if (!menu) return;
-  const all = items(menu.el);
-  const i = all.indexOf(document.activeElement as HTMLElement);
-  const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+  if (!opened) return;
+  const i = items.indexOf(document.activeElement as HTMLButtonElement);
+  const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
   if (to !== undefined) {
     e.preventDefault();
-    all[(to + all.length) % all.length]?.focus();
+    items[(to + items.length) % items.length]!.focus();
   } else if (e.key === "Escape") {
     // Instead of closing the popup.
     e.preventDefault();
     closeMenu();
   } else if (e.key === "Tab") closeMenu();
 });
-document.addEventListener("click", (e) => menu && !menu.el.contains(e.target as Node) && !menu.anchor.contains(e.target as Node) && closeMenu(), true);
+document.addEventListener(
+  "click",
+  (e) => {
+    const at = e.target as Element;
+    if (!opened || menu.contains(at) || dots(opened).contains(at)) return;
+    closeMenu();
+    // A click meant to close the menu shouldn't open the post it lands on.
+    if (at.closest(".bd")) e.stopPropagation();
+  },
+  true,
+);
 // The pointer moves focus, so one item is highlighted at a time.
-document.addEventListener("pointermove", (e) => {
-  const item = (e.target as Element).closest?.<HTMLElement>("[role^=menuitem]");
-  if (item && menu?.el.contains(item) && item !== document.activeElement) item.focus();
-});
+menu.onpointermove = (e) => (e.target as Element).closest<HTMLElement>("[role=menuitem]")?.focus();
 
 const list = $("rows");
 const scroller = $("scroller");
@@ -122,25 +146,12 @@ export function renderList(rows: Row[] | undefined) {
   more.hidden = (all?.length ?? 0) <= limit;
 }
 
-const rowMenu = el("div", "menu row-menu");
-rowMenu.setAttribute("role", "menu");
-for (const [act, d] of [["not", ICONS.check], ["always", ICONS.trust]] as const) {
-  const b = el("button");
-  b.setAttribute("role", "menuitem");
-  b.tabIndex = -1;
-  b.dataset.act = act;
-  b.innerHTML = `<span class="mi">${icon(d, 16)}</span><span class="ml"></span>`;
-  rowMenu.append(b);
-}
-
 function makeRow(id: string) {
   const li = el("li", "row");
   li.dataset.id = id;
-  const body = el("div", "bd");
-  body.tabIndex = 0;
-  body.setAttribute("role", "button");
-  body.title = "Show in feed";
-  body.append(el("div", "nm"), el("div", "tx"));
+  const body = el("button", "bd");
+  body.title = "Show post";
+  body.append(el("span", "nm"), el("span", "tx"));
   const button = el("button", "more");
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-expanded", "false");
@@ -191,13 +202,6 @@ function fillRow(li: HTMLLIElement, row: Row) {
   button.setAttribute("aria-label", `Actions for ${name}`);
   // Ads and betting brands' own posts have nothing to argue with.
   button.hidden = !!entry.sure;
-  if (rowMenu.parentElement === li) fillMenu(row);
-}
-
-function fillMenu({ entry }: Row) {
-  const [not, always] = rowMenu.children as unknown as HTMLElement[];
-  setText(not!.lastElementChild!, "Don’t hide this post");
-  setText(always!.lastElementChild!, `Always show ${displayName(entry)}`);
 }
 
 function head(g: Group, count: number) {
@@ -231,7 +235,7 @@ function draw(groups: [Group, Row[]][]) {
   const keep = new Set(items);
   for (const [key, li] of drawnEls) {
     if (keep.has(li)) continue;
-    if (menu?.anchor === li) closeMenu();
+    if (opened === li) closeMenu();
     li.remove();
     drawnEls.delete(key);
   }
@@ -260,34 +264,11 @@ new IntersectionObserver(
   { root: scroller, rootMargin: "300px" },
 ).observe(more);
 
-function openRowMenu(li: HTMLLIElement, row: Row) {
-  fillMenu(row);
-  // Below the button, or above it when the popup ends first and there's more room there.
-  openMenu(rowMenu, li.querySelector<HTMLElement>(".more")!, li, (height) => {
-    const below = innerHeight - 8 - rowMenu.getBoundingClientRect().top;
-    return height > below && li.getBoundingClientRect().top > below;
-  });
-}
-
 list.onclick = (e) => {
-  const li = (e.target as Element).closest<HTMLLIElement>(".row");
+  const li = (e.target as Element).closest<HTMLElement>(".row");
   const row = li && drawn.get(li.dataset.id!);
   if (!li || !row) return;
-  if (!(e.target as Element).closest(".more")) actions.show(row);
-  else if (menu?.anchor === li) closeMenu();
-  else openRowMenu(li, row);
-};
-
-list.onkeydown = (e) => {
-  if ((e.key !== "Enter" && e.key !== " ") || !(e.target as Element).matches(".bd")) return;
-  e.preventDefault();
-  (e.target as HTMLElement).click();
-};
-
-rowMenu.onclick = (e) => {
-  const act = (e.target as Element).closest<HTMLElement>("[data-act]")?.dataset.act;
-  const row = menu && drawn.get(menu.anchor.dataset.id!);
-  if (!act || !row) return;
-  closeMenu();
-  actions.release(row, act === "not" ? "post" : "author");
+  if (!dots(li).contains(e.target as Element)) actions.show(row);
+  else if (opened === li) closeMenu();
+  else openMenu(li, row);
 };

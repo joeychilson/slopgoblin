@@ -487,11 +487,31 @@ button {
   color: var(--muted);
 }
 
+/* The whole row is its button, but for the dots, which take a finger's room around them. */
 .bd {
   min-width: 0;
+  text-align: left;
+}
+.bd::before,
+.more::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+}
+.more::before {
+  inset: -10px -6px -10px -8px;
+}
+.bd:focus-visible {
+  outline: none;
+}
+.bd:focus-visible::before {
+  outline: 2px solid var(--focus, var(--on));
+  outline-offset: -2px;
 }
 
 .nm {
+  display: block;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -512,6 +532,7 @@ button {
 }
 
 .more {
+  position: relative;
   display: grid;
   place-items: center;
   height: 22px;

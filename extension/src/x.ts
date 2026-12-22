@@ -388,12 +388,12 @@ export const contextOf = (p: Post) => (p.quote ? 1 : 0) | (p.replyTo?.post ? 2 :
 const OPENED = /^\/\w+\/status\/(\d+)/;
 export const placeOf = (path: string): Place => (OPENED.test(path) ? "replies" : "feed");
 
-const FEEDS = /^\/(home|search|hashtag|explore|i\/trending)\b/;
+const FEEDS = /^\/(home|search|hashtag|explore|i\/(trending|nba|nfl|nhl|mlb|ncaafb))\b/;
 
 /**
- * Posts are judged where they're drawn: the home feed, search, explore and trending, and on a
- * status page only the replies under the opened post, and the ads between them, which are often
- * older than it. Profiles, lists, bookmarks and the rest never.
+ * Posts are judged where they're drawn: the home feed, search, explore, trending, X's pages for
+ * sports leagues and games, and on a status page only the replies under the opened post, and the
+ * ads between them, which are often older than it. Profiles, lists, bookmarks and the rest never.
  */
 export function inScope(path: string, id: string, ad = false): boolean {
   const opened = OPENED.exec(path)?.[1];

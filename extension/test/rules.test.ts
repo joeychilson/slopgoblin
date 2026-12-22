@@ -62,7 +62,7 @@ describe("scope", () => {
   for (const path of ["/stranger_danger", "/stranger_danger/with_replies", "/i/bookmarks", "/i/lists/123", "/notifications", "/messages", "/settings/account", "/i/communities/1", "/homepage", "/searchlight", "/explore_daily"]) {
     test(`nothing on ${path}`, () => neverTouched(post(), reader(), path));
   }
-  for (const path of ["/home", "/search?q=tea", "/search", "/explore", "/explore/tabs/for-you", "/i/trending/1", "/hashtag/tea"]) {
+  for (const path of ["/home", "/search?q=tea", "/search", "/explore", "/explore/tabs/for-you", "/i/trending/1", "/hashtag/tea", "/i/nba", "/i/nfl/game/1"]) {
     test(`judged on ${path}`, () => {
       expect(mayAsk(post(), reader(), path, false)).toBe(true);
       expect(judge(post(), reader(), path, JUNK)?.verdict.hide).toBe(true);

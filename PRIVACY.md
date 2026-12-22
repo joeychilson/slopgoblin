@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated December 15, 2026_
+_Last updated December 22, 2026_
 
 Slop Goblin is a Chrome extension that hides junk posts from your X feed. It has no server
 and collects nothing for its developer: no accounts, analytics or telemetry. To judge posts it
@@ -31,9 +31,10 @@ A post is sent once. It's sent again only if the post it replies to or quotes, a
 community note, turns up later. These are never sent to be judged: your own posts, posts and reposts
 from people you follow, posts from accounts you've marked "Always show", posts you've let through,
 and the post a page is about. Neither are ads or a betting brand's own posts: those are hidden or
-shown by that alone. Only your home feed, search, Explore, trending, and the replies on a post's page
-are judged. When someone else replies to or quotes a post that isn't sent, its text and author still go along
-with their post, as above. Nothing is sent while filtering is off.
+shown by that alone. Only your home feed, search, Explore, trending, X's pages for sports leagues
+and games, and the replies on a post's page are judged. When someone else replies to or quotes a
+post that isn't sent, its text and author still go along with their post, as above. Nothing is sent
+while filtering is off.
 
 When you add a key, one test request with the word "Hello" checks that it works.
 

@@ -14,9 +14,9 @@ type Tab = { kind: "x"; id: number; unreadable: boolean } | { kind: "stale"; id:
 
 // Keep in sync with the table in ../README.md and TRADE in ../site/public/index.html.
 const LEVELS: Record<Strictness, string> = {
-  relaxed: "Hides 69% of junk and 1 in 100 real posts.",
-  balanced: "Hides 81% of junk and 4 in 100 real posts.",
-  strict: "Hides 91% of junk and 10 in 100 real posts.",
+  relaxed: "Hides 69% of junk, and 1% of real posts by mistake.",
+  balanced: "Hides 81% of junk, and 4% of real posts by mistake.",
+  strict: "Hides 91% of junk, and 10% of real posts by mistake.",
 };
 const STRICTNESS = Object.keys(LEVELS) as Strictness[];
 const UNDO_MS = 5000;

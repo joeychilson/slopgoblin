@@ -3,7 +3,6 @@
 
 import { decide, displayName, DOLLARS_PER_TOKEN, GROUP_IDS, GROUPS, UNREACHABLE } from "./filter";
 import type { Group, Strictness } from "./filter";
-import { goblin, wordmark } from "./goblin";
 import { $, closeMenu, el, focusRow, icon, ICONS, renderList, setText, wire, type Row } from "./list";
 import { listed } from "./rules";
 import * as store from "./store";
@@ -124,10 +123,7 @@ async function connect(key: string): Promise<string | undefined> {
 // The goblin: asleep while filtering is off, eyes covered while a key is typed, and a chomp for
 // each newly hidden post. One in the header, one in Setup's hero.
 
-const goblins = [goblin(2), goblin(4)];
-$("home-top").prepend(goblins[0]!);
-$("hero").prepend(goblins[1]!);
-$("wordmark").append(wordmark(3));
+const goblins = document.querySelectorAll<HTMLElement>(".gob");
 
 function renderGoblin() {
   const face = state.keyEnd ? (state.settings.enabled ? "idle" : "asleep") : state.typing ? "shy" : "idle";
@@ -138,7 +134,7 @@ function chomp() {
   for (const g of goblins) {
     if (g.dataset.face !== "idle") continue;
     g.classList.remove("chomping");
-    void g.getBoundingClientRect();
+    void g.offsetWidth;
     g.classList.add("chomping");
   }
 }

@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  --dark: 0;
   --bg: light-dark(#fff8ee, #14131f);
   --ink: light-dark(#1d1a2e, #fff1e8);
   --ink-2: light-dark(#48435c, #d6cfe0);
@@ -19,18 +20,6 @@
   --menu-line: light-dark(#1d2b53, #3b3a5a);
   --menu-shadow: light-dark(#1d2b53, #000);
   --bad: light-dark(oklch(0.53 0.19 25), oklch(0.75 0.16 25));
-  /* The goblin's palette, and the wordmark's. */
-  --px-K: light-dark(#1b2a12, #0c1406);
-  --px-G: light-dark(#5fb83a, #66c43f);
-  --px-L: light-dark(#a6e872, #b2f07e);
-  --px-g: light-dark(#3f8a28, #428f2a);
-  --px-E: light-dark(#d9707f, #e07c8b);
-  --px-W: #fff3b0;
-  --px-P: light-dark(#1b1b1b, #0c0c0c);
-  --px-M: #5a1626;
-  --px-T: #fffaf0;
-  --px-a: light-dark(#1d2b53, #fff1e8);
-  --px-b: light-dark(#3f8a28, #66c43f);
   /* Pixel-stepped corners: two steps of 2px, and the dock's top two steps of 4px. */
   --pix: polygon(
     0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
@@ -43,6 +32,7 @@
 :root[data-theme="dim"],
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --dark: 1;
 }
 
 /* One color per group, wherever it's named. NSFW stays quiet. */
@@ -136,25 +126,36 @@ button {
   font-weight: 600;
 }
 
-/* The goblin swaps whole frames and never tweens. A chomp is idle, chomp, idle, chomp, idle. */
-.gob {
+/* The goblin's faces, 24 pixels apart, and the wordmark are one sheet, with a row each for light
+   and dark. It swaps whole frames and never tweens: a chomp is idle, chomp, idle, chomp, idle. */
+.gob,
+.wordmark {
+  --px: 2px;
+  display: block;
   flex: none;
+  width: calc(22 * var(--px));
+  height: calc(16 * var(--px));
+  background: url("./goblin.png") 0 calc(-18 * var(--dark) * var(--px)) / calc(96 * var(--px)) auto;
+  image-rendering: pixelated;
 }
-.gob > g {
-  display: none;
+.gob[data-face="asleep"] {
+  background-position-x: calc(-48 * var(--px));
 }
-.gob[data-face="idle"] > [data-face="idle"],
-.gob[data-face="asleep"] > [data-face="asleep"],
-.gob[data-face="shy"] > [data-face="shy"],
-.gob.chomping > [data-face="chomp"] {
-  display: inline;
+.gob[data-face="shy"] {
+  background-position-x: calc(-72 * var(--px));
 }
-.gob.chomping > [data-face="chomp"] {
-  animation: chomp 500ms steps(1, end) both;
+.gob.chomping {
+  animation: chomp 500ms steps(1, end);
 }
 @keyframes chomp {
-  0%, 40%, 80%, 100% { visibility: hidden; }
-  20%, 60% { visibility: visible; }
+  0%, 40%, 80%, 100% { background-position-x: 0; }
+  20%, 60% { background-position-x: calc(-24 * var(--px)); }
+}
+.wordmark {
+  --px: 3px;
+  width: calc(60 * var(--px));
+  height: calc(7 * var(--px));
+  background-position-y: calc((-36 - 8 * var(--dark)) * var(--px));
 }
 
 .top {
@@ -681,11 +682,11 @@ code {
   text-align: center;
 }
 .hero .gob {
+  --px: 4px;
   margin-bottom: 16px;
 }
 .hero h1 {
   margin: 0;
-  line-height: 0;
 }
 .hero p {
   max-width: 270px;
@@ -762,8 +763,5 @@ code {
   *::after {
     animation: none !important;
     transition: none !important;
-  }
-  .gob.chomping > [data-face="chomp"] {
-    display: none;
   }
 }

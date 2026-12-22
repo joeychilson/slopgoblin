@@ -4,7 +4,6 @@
 
 import { buildInput, displayName, isNsfw, label, midSentence, reason, type Kind, type Odds, type Post } from "./filter";
 import { adHidden, anyGroupOn, exempt, judge, mayAsk, sureOdds, type Reader } from "./rules";
-import { silhouette } from "./goblin";
 import { DEFAULTS, readSettings, trust, trusting } from "./store";
 import type { Asked, Checked, Hello, Lookup, Ping, Settings, ToPopup, ToTab, ToWorker } from "./store";
 import { beside, CELL, contextOf, EVENT, inScope, joinParents, mergePost, onEmbedded, readCell, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
@@ -13,7 +12,9 @@ const MAX_ASKING = 4;
 const GAVE_UP_MS = 20_000;
 const MAX_POSTS = 4000;
 const AVATARS = "https://pbs.twimg.com/";
-const GLYPH = silhouette();
+/** The goblin's silhouette, a pixel to a unit. */
+const GLYPH =
+  "M0 0h1v1h-1zM15 0h1v1h-1zM0 1h2v1h-2zM14 1h2v1h-2zM1 2h3v1h-3zM6 2h4v1h-4zM12 2h3v1h-3zM1 3h14v1h-14zM2 4h12v5h-12zM3 9h10v1h-10zM4 10h8v1h-8z";
 const EYE_OFF =
   "M9.9 5.7A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2 2.8M6.6 6.6C3.9 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9 9 0 0 0 5.4-1.9M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18";
 

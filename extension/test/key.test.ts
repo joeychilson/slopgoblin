@@ -108,6 +108,17 @@ test("every answer Google gives, and a new key, keep the key in the header", asy
   expect(await ask("2010")).toHaveProperty("odds");
   expect(requests.at(-1)!.headers["x-goog-api-key"]).toBe(NEW_KEY);
 
+  // Filtering turned off while a request is failing: it isn't tried again, and nothing else is sent.
+  replies.push(json(503, {}));
+  const failing = ask("2005");
+  await Bun.sleep(50);
+  await chrome.storage.sync.set({ settings: { enabled: false } });
+  expect(await failing).toEqual({ wait: 250 });
+  const beforeOff = requests.length;
+  expect(await ask("2005")).toEqual({ wait: 250 });
+  expect(requests).toHaveLength(beforeOff);
+  await chrome.storage.sync.set({ settings: { enabled: true } });
+
   // Two tabs asking for the same post concurrently share one request to Google.
   replies.push(judged(0.4));
   const beforeDedup = requests.length;
@@ -128,7 +139,7 @@ test("every answer Google gives, and a new key, keep the key in the header", asy
   await Bun.sleep(1_100);
 
   expect(unexpected).toBe(0);
-  expect(requests).toHaveLength(11);
+  expect(requests).toHaveLength(12);
 });
 
 test("the key goes only in the x-goog-api-key header, only to Google", () => {

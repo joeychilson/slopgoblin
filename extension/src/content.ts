@@ -755,10 +755,13 @@ chrome.runtime.onMessage.addListener(onMessage);
 chrome.storage.sync.onChanged.addListener(onSettings);
 
 async function start() {
-  const [hello, stored] = await Promise.all([send<Hello>({ type: "hello" }), chrome.storage.sync.get("settings").catch(() => ({}))]);
+  const hello = await send<Hello>({ type: "hello" });
   if (dead) return;
   if (!hello) return void setTimeout(start, 1000);
   letThrough = new Set(hello.letThrough);
+  // Read last: until this tab is ready it ignores changes, so filtering turned off while the worker woke would be missed.
+  const stored = await chrome.storage.sync.get("settings").catch(() => ({}));
+  if (dead) return;
   settings = readSettings((stored as { settings?: unknown }).settings);
   viewer = readViewer();
   ready = true;

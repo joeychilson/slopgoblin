@@ -97,6 +97,7 @@ function setStatus(change: Partial<Status>) {
 const flights = new Map<string, Promise<Asked>>();
 /** Nothing to do until a new key is saved, when tabs are told to retry. */
 const NO_KEY: Asked = { wait: DAY };
+const BUSY: Asked = { wait: 250 };
 // Google sometimes rejects a good key for a few seconds; only a later request's rejection counts.
 let rejectedAt: number | undefined;
 
@@ -110,7 +111,7 @@ async function ask({ id, input, context }: Extract<ToWorker, { type: "ask" }>): 
   const pause = (status.pausedUntil ?? 0) - Date.now();
   if (pause > 0) return { wait: pause };
   // A pause that's over stays set until Google answers, so one request probes before the rest follow.
-  if (flights.size >= (status.pausedUntil ? 1 : MAX_IN_FLIGHT)) return { wait: 250 };
+  if (flights.size >= (status.pausedUntil ? 1 : MAX_IN_FLIGHT)) return BUSY;
   const asked = judge(id, input, context).finally(() => flights.delete(flight));
   flights.set(flight, asked);
   return asked;
@@ -120,6 +121,8 @@ async function judge(id: string, input: Input, context: number): Promise<Asked> 
   for (let failures = 0; ; ) {
     const key = await store.getKey();
     if (!key) return NO_KEY;
+    // Nothing is sent while filtering is off, whatever a tab believes, retries included.
+    if (!settings.enabled) return BUSY;
     const sent = Date.now();
     const a = await decide(input, key);
     if (a.kind !== "wait" && (status.pausedUntil ?? 0) < Date.now()) setStatus({ pausedUntil: undefined });

@@ -96,7 +96,7 @@ function readInbox() {
   joinParents(posts.values(), (id) => posts.get(id));
   if (!viewer.handle) viewer = readViewer();
   void lookup(fresh);
-  resyncAll();
+  sync();
   pumpSoon();
 }
 
@@ -123,10 +123,10 @@ function noteFollow(handle: string, following: boolean) {
 }
 
 function evict() {
-  const drawn = new Set([...cells.values()].map((c) => c.key));
+  const inUse = new Set(drawn.map(({ c }) => c.key));
   for (const id of posts.keys()) {
     if (posts.size <= MAX_POSTS) break;
-    if (drawn.has(id) || asking.has(id)) continue;
+    if (inUse.has(id) || asking.has(id)) continue;
     for (const m of [posts, answers, gaveUp, reported, hiddenHere]) m.delete(id);
     link("", id);
     link(id, "");
@@ -136,7 +136,7 @@ function evict() {
 function applyFollow(handle: string, following: boolean, here: boolean) {
   noteFollow(handle, following);
   if (here) void send({ type: "follow", handle, following });
-  resyncAll();
+  sync();
   pumpSoon();
 }
 
@@ -148,7 +148,7 @@ async function lookup(list: Iterable<Post>) {
   const found = want.length && (await send<Lookup>({ type: "lookup", posts: want }));
   if (!found) return;
   for (const { id, context } of want) if (found[id]) answers.set(id, { odds: found[id], context });
-  resyncAll();
+  sync();
 }
 
 // Asking: posts on screen first, then those drawn below by distance, up to a screen down.
@@ -162,12 +162,7 @@ function pump() {
   if (dead || !ready || now < waitUntil || !settings.enabled || !anyGroupOn(settings)) return;
   const r = reader();
   const queue: { post: Post; distance: number }[] = [];
-  for (const [cell, c] of cells) {
-    if (!cell.isConnected) {
-      cells.delete(cell);
-      deferred.delete(cell);
-      continue;
-    }
+  for (const { cell, c } of drawn) {
     const post = c.key && posts.get(c.key);
     if (!post) continue;
     const { top, bottom } = cell.getBoundingClientRect();
@@ -191,7 +186,7 @@ async function ask(post: Post) {
     setTimeout(pumpSoon, res.wait);
   } else {
     answers.set(id, { odds: res.odds, context });
-    resyncAll();
+    sync();
   }
   pumpSoon();
 }
@@ -242,28 +237,27 @@ interface Shown {
   key?: string;
   view: View;
   sig: string;
-  /** The view it should have, which a cell above the screen waits for. */
-  want: string;
   bar?: HTMLElement;
   /** Whether the article drawn matched a post from X's data; undefined with no article. */
   matched?: boolean;
 }
 
-const cells = new Map<HTMLElement, Shown>();
-const deferred = new Set<HTMLElement>();
+const cells = new WeakMap<HTMLElement, Shown>();
+/** The cells on the page, as last drawn. */
+let drawn: ReturnType<typeof claim>[] = [];
 
 const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "").slice(0, 24);
 
 function identify(cell: HTMLElement): Target | undefined {
-  const drawn = readCell(cell);
-  if (!drawn) return;
-  const { id } = drawn;
+  const found = readCell(cell);
+  if (!found) return;
+  const { id } = found;
   const post = id ? posts.get(id) : undefined;
   if (post) return { key: post.id, post };
-  if (!drawn.ad) return { key: id ?? "" };
+  if (!found.ad) return { key: id ?? "" };
   // An ad may show "Ad" in place of a timestamp link: match it by its author and text.
-  const handle = drawn.ad.handle?.toLowerCase();
-  const text = normalize(drawn.ad.text);
+  const handle = found.ad.handle?.toLowerCase();
+  const text = normalize(found.ad.text);
   const ads = handle ? [...posts.values()].filter((p) => p.promoted && p.author.handle.toLowerCase() === handle) : [];
   const ad = ads.find((p) => normalize(p.text) === text) ?? (ads.length === 1 ? ads[0] : undefined);
   if (ad) return { key: ad.id, post: ad };
@@ -376,56 +370,45 @@ function inRun(key: string, own: HiddenView): View {
   return unrolledRun ? { ...own, head } : { state: "run", ...head };
 }
 
-/** No jumps: a post above the screen changes height only when it's next drawn, or back in view. */
-const above = (cell: HTMLElement) => cell.getBoundingClientRect().top < 0;
-
-/** Draws one cell, and says whether what it should show changed. */
-function draw(cell: HTMLElement, click = false) {
+/** What a cell shows now, from the page. X recycles cells: one with another post in it starts over. */
+function claim(cell: HTMLElement) {
   const t = identify(cell);
   let c = cells.get(cell);
-  const moved = !c || c.key !== t?.key;
-  if (c && moved) {
-    c.bar?.remove();
+  if (c?.key !== t?.key) {
+    c?.bar?.remove();
     cell.removeAttribute("data-sg");
     c = undefined;
   }
-  c ??= { key: t?.key, view: NONE, sig: "", want: "" };
+  c ??= { key: t?.key, view: NONE, sig: "" };
   c.matched = t && !!t.post;
   cells.set(cell, c);
-  place(cell, c);
-  const own = viewOf(t);
-  let view = (own.state === "folded" || own.state === "open") && t?.post ? inRun(t.key, own) : own;
-  let sig = JSON.stringify(view);
-  const changed = moved || sig !== c.want;
-  c.want = sig;
-  if (c.sig && shape(view) !== shape(c.view) && !click && above(cell)) {
-    deferred.add(cell);
-    view = c.view;
-    sig = c.sig;
-  } else deferred.delete(cell);
-  const barLost = view.state !== "none" && view.state !== "tucked" && c.bar?.parentElement !== cell;
-  if (sig !== c.sig || barLost) render(cell, c, view, click);
-  c.view = view;
-  c.sig = sig;
-  return changed;
+  return { cell, c, t };
 }
 
-/** Draws these cells, then every cell if one changed: a run is drawn across its cells. */
-function sync(some: Iterable<HTMLElement>, clicked?: HTMLElement) {
-  let changed = false;
-  for (const cell of some) if (draw(cell, cell === clicked)) changed = true;
-  if (changed) for (const cell of document.querySelectorAll<HTMLElement>(CELL)) draw(cell);
+/** Draws every cell, since a run is drawn across its cells. What's already as it should be isn't touched. */
+function sync(clicked?: HTMLElement) {
+  if (dead) return;
+  drawn = [...document.querySelectorAll<HTMLElement>(CELL)].map(claim);
+  for (const { cell, c } of drawn) place(cell, c);
+  for (const { cell, c, t } of drawn) {
+    const own = viewOf(t);
+    let view = (own.state === "folded" || own.state === "open") && t?.post ? inRun(t.key, own) : own;
+    // No jumps: a post above the screen changes height only once it's back in view.
+    if (c.sig && cell !== clicked && shape(view) !== shape(c.view) && cell.getBoundingClientRect().top < 0) view = c.view;
+    const sig = JSON.stringify(view);
+    const barLost = view.state !== "none" && view.state !== "tucked" && c.bar?.parentElement !== cell;
+    if (sig !== c.sig || barLost) render(cell, c, view, cell === clicked);
+    c.view = view;
+    c.sig = sig;
+  }
   // A post hidden back into the run above it hands the focus to that run's row.
   if (clicked && cells.get(clicked)?.view.state === "tucked") {
     let up = beside(clicked, "previousElementSibling");
     while (up && !cells.get(up as HTMLElement)?.bar) up = beside(up, "previousElementSibling");
     up?.querySelector<HTMLElement>(".sg-bar button")?.focus();
   }
-}
-
-function resyncAll() {
-  if (dead) return;
-  sync(document.querySelectorAll<HTMLElement>(CELL));
+  // The bars just drawn aren't news.
+  observer.takeRecords();
   checkReadable();
 }
 
@@ -467,20 +450,21 @@ function face(v: Face) {
   return img;
 }
 
-/** A run's row. Rolled up it says Show; unrolled it stays above its posts' rows and says Hide. */
-function runRow(head: Head, act: "unroll" | "roll") {
-  const row = button(act, "", "sg-row");
+/** A folded post's row, or a run's: who, what and Show, or Hide on an unrolled run. */
+function row(act: "show" | "unroll" | "roll", faces: Face[], what: string, more: string) {
+  const all = button(act, "", "sg-row");
   const col = el("span", "sg-col");
-  for (const f of head.faces) {
+  for (const f of faces) {
     const ring = el("span", "sg-ring");
     ring.append(face(f));
-    col.append(ring);
+    col.append(act === "show" ? face(f) : ring);
   }
-  const what = el("span", "sg-what");
-  what.append(el("b", "", `${head.count} hidden posts`), ` · ${head.kinds}`);
-  row.append(col, what, el("span", "sg-link", act === "unroll" ? "Show" : "Hide"));
-  return row;
+  const words = el("span", "sg-what");
+  words.append(el("b", "", what), more);
+  all.append(col, words, el("span", "sg-link", act === "roll" ? "Hide" : "Show"));
+  return all;
 }
+const runRow = (head: Head, act: "unroll" | "roll") => row(act, head.faces, `${head.count} hidden posts`, ` · ${head.kinds}`);
 
 /** On X's rewrite the bar is drawn inside the post, which X opens on any click or Enter in it. */
 function newBar() {
@@ -507,13 +491,7 @@ function render(cell: HTMLElement, c: Shown, view: View, focus: boolean) {
   if (view.state === "run") parts.push(runRow(view, "unroll"));
   else if (view.state !== "released" && view.head) parts.push(runRow(view.head, "roll"));
   if (view.state === "folded") {
-    const row = button("show", "", "sg-row");
-    const col = el("span", "sg-col");
-    col.append(face(view));
-    const what = el("span", "sg-what");
-    what.append(el("b", "", view.label), ` from ${view.name}`);
-    row.append(col, what, el("span", "sg-link", "Show"));
-    parts.push(row);
+    parts.push(row("show", [view], view.label, ` from ${view.name}`));
   } else if (view.state !== "run") {
     const line = el("div", "sg-line");
     const col = el("span", "sg-col");
@@ -578,7 +556,7 @@ function onBarClick(e: MouseEvent) {
       else if (handle) trustAuthor(handle, false);
   }
   const cell = bar.parentElement;
-  if (cell) sync([cell], cell);
+  if (cell) sync(cell);
 }
 
 // Settings and let-throughs, from this tab, other tabs or the popup. A let-through shows its line
@@ -606,7 +584,7 @@ function setLetThrough(next: Set<string>) {
     }
   }
   letThrough = next;
-  resyncAll();
+  sync();
 }
 
 function setSettings(next: Settings) {
@@ -622,7 +600,7 @@ function setSettings(next: Settings) {
     }
   }
   settings = next;
-  resyncAll();
+  sync();
   // Posts that were exempt until now may have answers already.
   void lookup(posts.values()).then(pumpSoon);
 }
@@ -665,7 +643,7 @@ function checkReadable() {
     readableTimer = undefined;
     let matched = 0;
     let unmatched = 0;
-    for (const [cell, c] of cells) if (cell.isConnected && c.matched !== undefined) c.matched ? matched++ : unmatched++;
+    for (const { c } of drawn) if (c.matched !== undefined) c.matched ? matched++ : unmatched++;
     const now = unmatched >= 5 && unmatched > matched;
     if (now !== unreadable && !dead) {
       unreadable = now;
@@ -675,10 +653,10 @@ function checkReadable() {
 }
 
 function reveal(id: string) {
-  for (const [cell, c] of cells) {
-    if (c.key !== id || !cell.isConnected) continue;
+  for (const { cell, c } of drawn) {
+    if (c.key !== id) continue;
     opened.add(id);
-    sync([cell], cell);
+    sync(cell);
     cell.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     return true;
   }
@@ -697,36 +675,13 @@ function checkTheme() {
 // Watching the page. Mutation callbacks run before paint, so a remounted cell folds again before
 // it's seen.
 
-const ours = (n: Node) => !!(n instanceof Element ? n : n.parentElement)?.closest(".sg-bar");
-
 const observer = new MutationObserver((records) => {
-  if (dead) return;
-  if (location.pathname !== path) {
-    // X is a single-page app: scope is checked again on every navigation.
-    path = location.pathname;
-    resyncAll();
-  }
-  const touched = new Set<HTMLElement>();
-  let lost = false;
-  for (const r of records) {
-    if (r.type === "attributes") lost = true;
-    if (ours(r.target)) continue;
-    const cell = (r.target instanceof Element ? r.target : r.target.parentElement)?.closest<HTMLElement>(CELL);
-    if (cell) touched.add(cell);
-    // A cell X takes out leaves its neighbors next to each other.
-    for (const n of r.removedNodes) if (n instanceof HTMLElement && (n.matches(CELL) || n.querySelector(CELL))) lost = true;
-    for (const n of r.addedNodes) {
-      if (!(n instanceof HTMLElement) || ours(n)) continue;
-      if (n.matches(CELL)) touched.add(n);
-      else for (const c of n.querySelectorAll<HTMLElement>(CELL)) touched.add(c);
-    }
-  }
-  if (lost) resyncAll();
-  else sync(touched);
-  if (touched.size) {
-    checkReadable();
-    pumpSoon();
-  }
+  // Counts and clocks tick all the time. Only elements coming and going, or X taking over its page, change what's drawn.
+  if (dead || !records.some((r) => r.type === "attributes" || [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element))) return;
+  // X is a single-page app, and where it is decides what may be hidden.
+  path = location.pathname;
+  sync();
+  pumpSoon();
   if (!bodyObserved && document.body) {
     bodyObserved = true;
     themeObserver.observe(document.body, { attributes: true, attributeFilter: ["style", "class"] });
@@ -742,7 +697,7 @@ function onScroll() {
   scrollQueued = true;
   setTimeout(() => {
     scrollQueued = false;
-    sync([...deferred].filter((cell) => !cell.isConnected || !above(cell)));
+    sync();
     pump();
   }, 150);
 }
@@ -787,10 +742,6 @@ function teardown() {
   for (const bar of document.querySelectorAll(".sg-bar")) bar.remove();
   for (const cell of document.querySelectorAll("[data-sg]")) cell.removeAttribute("data-sg");
   delete document.documentElement.dataset.sgTheme;
-  try {
-    chrome.runtime.onMessage.removeListener(onMessage);
-    chrome.storage.sync.onChanged.removeListener(onSettings);
-  } catch {}
 }
 
 document.addEventListener(EVENT, onResponse);
@@ -808,7 +759,7 @@ async function start() {
   settings = readSettings((stored as { settings?: unknown }).settings);
   viewer = readViewer();
   ready = true;
-  resyncAll();
+  sync();
   pumpSoon();
 }
 guard(start());

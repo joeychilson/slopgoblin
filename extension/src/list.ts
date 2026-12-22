@@ -15,7 +15,6 @@ const PAGE = 50;
 const STAGGERED = 10;
 
 export const ICONS = {
-  eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z",
   check: "M5 12.5l4.5 4.5L19 7.5",
   trust: "M15 19.5c0-3-2.7-5.5-6-5.5s-6 2.5-6 5.5M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6M16 11h6",
   eyeOff: "M9.9 5.7A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2 2.8M6.6 6.6C3.9 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9 9 0 0 0 5.4-1.9M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18",
@@ -125,12 +124,12 @@ export function renderList(rows: Row[] | undefined) {
 
 const rowMenu = el("div", "menu row-menu");
 rowMenu.setAttribute("role", "menu");
-for (const [act, d] of [["show", ICONS.eye], ["not", ICONS.check], ["always", ICONS.trust]] as const) {
+for (const [act, d] of [["not", ICONS.check], ["always", ICONS.trust]] as const) {
   const b = el("button");
   b.setAttribute("role", "menuitem");
   b.tabIndex = -1;
   b.dataset.act = act;
-  b.innerHTML = `<span class="mi">${icon(d, 16)}</span><span class="ml">${act === "show" ? "Show in feed" : ""}</span>`;
+  b.innerHTML = `<span class="mi">${icon(d, 16)}</span><span class="ml"></span>`;
   rowMenu.append(b);
 }
 
@@ -138,6 +137,9 @@ function makeRow(id: string) {
   const li = el("li", "row");
   li.dataset.id = id;
   const body = el("div", "bd");
+  body.tabIndex = 0;
+  body.setAttribute("role", "button");
+  body.title = "Show in feed";
   body.append(el("div", "nm"), el("div", "tx"));
   const button = el("button", "more");
   button.setAttribute("aria-haspopup", "menu");
@@ -185,16 +187,17 @@ function fillRow(li: HTMLLIElement, row: Row) {
   const text = li.querySelector(".tx")!;
   setText(text, isNsfw(kind) ? "Text hidden" : entry.text || "Media only");
   text.classList.toggle("empty", isNsfw(kind) || !entry.text);
-  li.querySelector(".more")!.setAttribute("aria-label", `Actions for ${name}`);
+  const button = li.querySelector<HTMLElement>(".more")!;
+  button.setAttribute("aria-label", `Actions for ${name}`);
+  // Ads and betting brands' own posts have nothing to argue with.
+  button.hidden = !!entry.sure;
   if (rowMenu.parentElement === li) fillMenu(row);
 }
 
-/** Always the same items in the same order; sure things only show. */
 function fillMenu({ entry, kind }: Row) {
-  const [, not, always] = rowMenu.children as unknown as HTMLElement[];
+  const [not, always] = rowMenu.children as unknown as HTMLElement[];
   setText(not!.lastElementChild!, `Not ${midSentence(label(kind))}`);
   setText(always!.lastElementChild!, `Always show ${displayName(entry)}`);
-  not!.hidden = always!.hidden = !!entry.sure;
 }
 
 function head(g: Group, count: number) {
@@ -270,8 +273,15 @@ list.onclick = (e) => {
   const li = (e.target as Element).closest<HTMLLIElement>(".row");
   const row = li && drawn.get(li.dataset.id!);
   if (!li || !row) return;
-  if (menu?.anchor === li) closeMenu();
+  if (!(e.target as Element).closest(".more")) actions.show(row);
+  else if (menu?.anchor === li) closeMenu();
   else openRowMenu(li, row);
+};
+
+list.onkeydown = (e) => {
+  if ((e.key !== "Enter" && e.key !== " ") || !(e.target as Element).matches(".bd")) return;
+  e.preventDefault();
+  (e.target as HTMLElement).click();
 };
 
 rowMenu.onclick = (e) => {
@@ -279,6 +289,5 @@ rowMenu.onclick = (e) => {
   const row = menu && drawn.get(menu.anchor.dataset.id!);
   if (!act || !row) return;
   closeMenu();
-  if (act === "show") actions.show(row);
-  else actions.release(row, act === "not" ? "post" : "author");
+  actions.release(row, act === "not" ? "post" : "author");
 };

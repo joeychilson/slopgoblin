@@ -26,7 +26,6 @@ let checked: Checked[] = [];
 let usage = store.readUsage(undefined);
 
 const ready = (async () => {
-  await store.migrate();
   const [local, session] = await Promise.all([chrome.storage.local.get("usage"), chrome.storage.session.get(["status", "checked"])]);
   settings = await store.loadSettings();
   letThrough = new Set(Object.keys(await store.loadLetThrough()));
@@ -240,7 +239,7 @@ chrome.storage.local.onChanged.addListener(async (changes) => {
     setStatus({ badKey: undefined, offline: undefined, error: undefined, pausedUntil: undefined });
     void broadcast({ type: "retry" });
   }
-  if (changes.letThrough || changes.notSlop) {
+  if (changes.letThrough) {
     letThrough = new Set(Object.keys(await store.loadLetThrough()));
     updateBadge();
     void broadcast({ type: "letThrough", ids: [...letThrough] });

@@ -32,8 +32,8 @@ const V04_SOURCES: Partial<Record<Group, string[]>> = {
 
 /**
  * Stored settings of any version, v0.1 on, in today's shape, with defaults for what's missing.
- * Every context reads through this, so all of them see migrated values before the worker
- * rewrites them. A group carried over from v0.4 is off only if every one of its sources was.
+ * Every context reads through this, so nothing is migrated: the next change is saved in today's
+ * shape. A group carried over from v0.4 is off only if every one of its sources was.
  */
 export function readSettings(raw: unknown): Settings {
   const s = isObj(raw) ? raw : {};
@@ -95,22 +95,8 @@ export async function letThrough(id: string, on: boolean) {
   if (on) all[id] = Date.now();
   else delete all[id];
   await chrome.storage.local.set({ letThrough: readLetThrough(all, undefined) });
-}
-
-/**
- * Rewrites v0.4's storage in today's shape. Idempotent and safe to interrupt: nothing is removed
- * before its replacement is written, so a rerun finishes the job. Never clears an area.
- */
-export async function migrate() {
-  const { settings } = await chrome.storage.sync.get("settings");
-  if (settings !== undefined && JSON.stringify(settings) !== JSON.stringify(readSettings(settings))) {
-    await chrome.storage.sync.set({ settings: readSettings(settings) });
-  }
-  const { letThrough, notSlop } = await chrome.storage.local.get(["letThrough", "notSlop"]);
-  if (notSlop !== undefined) {
-    await chrome.storage.local.set({ letThrough: readLetThrough(letThrough, notSlop) });
-    await chrome.storage.local.remove("notSlop");
-  }
+  // Only now that its ids are in letThrough.
+  await chrome.storage.local.remove("notSlop");
 }
 
 // The key, readable by the worker and the popup only. Content scripts never import these.

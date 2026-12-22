@@ -6,7 +6,7 @@ import { buildInput, displayName, isNsfw, label, midSentence, reason, type Kind,
 import { adHidden, anyGroupOn, exempt, judge, mayAsk, sureOdds, type Reader } from "./rules";
 import { DEFAULTS, readSettings, trust, trusting } from "./store";
 import type { Asked, Checked, Hello, Lookup, Ping, Settings, ToPopup, ToTab, ToWorker } from "./store";
-import { beside, CELL, contextOf, EVENT, inScope, joinParents, mergePost, onEmbedded, readCell, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
+import { beside, CELL, contextOf, EVENT, inScope, joinParents, mergePost, onEmbedded, OVERLAY, readCell, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
 
 const MAX_ASKING = 4;
 const GAVE_UP_MS = 20_000;
@@ -23,7 +23,6 @@ let ready = false;
 let settings: Settings = DEFAULTS;
 let letThrough = new Set<string>();
 let viewer: Viewer = {};
-let path = location.pathname;
 /** The worker said to wait: Google asked for a pause, or there's no working key. Ends early when it says retry. */
 let waitUntil = 0;
 let unreadable = false;
@@ -168,7 +167,7 @@ function pump() {
     const { top, bottom } = cell.getBoundingClientRect();
     // One that couldn't be judged is tried again after a while, or when it's scrolled away and back.
     if (bottom <= 0 || top >= 2 * innerHeight) gaveUp.delete(post.id);
-    else if (!asking.has(post.id) && now - (gaveUp.get(post.id) ?? 0) > GAVE_UP_MS && mayAsk(post, r, path, covered(post))) queue.push({ post, distance: Math.max(0, top - innerHeight) });
+    else if (!asking.has(post.id) && now - (gaveUp.get(post.id) ?? 0) > GAVE_UP_MS && mayAsk(post, r, c.path, covered(post))) queue.push({ post, distance: Math.max(0, top - innerHeight) });
   }
   queue.sort((a, b) => a.distance - b.distance);
   for (const { post } of queue.slice(0, MAX_ASKING - asking.size)) void ask(post);
@@ -234,6 +233,8 @@ interface Target {
 
 interface Shown {
   key?: string;
+  /** The address of the page it's on, which decides whether it may be hidden. */
+  path: string;
   view: View;
   sig: string;
   bar?: HTMLElement;
@@ -264,7 +265,7 @@ function identify(cell: HTMLElement): Target | undefined {
   return { key: id ?? `ad:${handle}:${text}`, ad: { handle, avatar } };
 }
 
-function viewOf(t: Target | undefined): View {
+function viewOf(t: Target | undefined, path: string): View {
   if (!ready || !t?.key) return NONE;
   if (t.ad) {
     const h = t.ad.handle;
@@ -328,40 +329,40 @@ function place(cell: HTMLElement, c: Shown) {
 }
 
 /** A hidden post's view, folded or opened, from X's data alone: its cell may be out of the page. */
-function hiddenAt(key: string | undefined) {
+function hiddenAt(key: string | undefined, path: string) {
   const post = key ? posts.get(key) : undefined;
-  const view = post && viewOf({ key: post.id, post });
+  const view = post && viewOf({ key: post.id, post }, path);
   return view && (view.state === "folded" || view.state === "open") ? view : undefined;
 }
 
-const loose = (key: string | undefined) => !!key && unrolled.has(key) && !!hiddenAt(key);
+const loose = (key: string | undefined, path: string) => !!key && unrolled.has(key) && !!hiddenAt(key, path);
 /** Whether a hidden post is in an unrolled run: the reader unrolled it, and another beside it. */
-const out = (key: string) => unrolled.has(key) && (loose(before.get(key)) || loose(after.get(key)));
+const out = (key: string, path: string) => unrolled.has(key) && (loose(before.get(key), path) || loose(after.get(key), path));
 
 /**
  * A post's view if it's in a run of this kind. A rolled run is folded posts in a row. An unrolled
  * one is the posts the reader unrolled together, and stays one run while they open posts in it.
  */
-function member(key: string | undefined, unrolledRun: boolean) {
-  const view = hiddenAt(key);
+function member(key: string | undefined, path: string, unrolledRun: boolean) {
+  const view = hiddenAt(key, path);
   if (!key || !view) return;
-  if (out(key)) return unrolledRun ? view : undefined;
+  if (out(key, path)) return unrolledRun ? view : undefined;
   return !unrolledRun && view.state === "folded" ? view : undefined;
 }
 
 /** The run from its first post down. */
-function runFrom(key: string, own: HiddenView, unrolledRun: boolean) {
+function runFrom(key: string, path: string, own: HiddenView, unrolledRun: boolean) {
   const run = new Map([[key, own]]);
   let k = after.get(key);
-  for (let v = member(k, unrolledRun); k && v && !run.has(k); k = after.get(k), v = member(k, unrolledRun)) run.set(k, v);
+  for (let v = member(k, path, unrolledRun); k && v && !run.has(k); k = after.get(k), v = member(k, path, unrolledRun)) run.set(k, v);
   return run;
 }
 
-function inRun(key: string, own: HiddenView): View {
-  const unrolledRun = out(key);
+function inRun(key: string, path: string, own: HiddenView): View {
+  const unrolledRun = out(key, path);
   if (!unrolledRun && own.state === "open") return own;
-  if (member(before.get(key), unrolledRun)) return unrolledRun ? own : TUCKED;
-  const run = [...runFrom(key, own, unrolledRun).values()];
+  if (member(before.get(key), path, unrolledRun)) return unrolledRun ? own : TUCKED;
+  const run = [...runFrom(key, path, own, unrolledRun).values()];
   if (run.length === 1) return own;
   const kinds = [...new Set(run.map((v) => v.kind))].map((k, i) => (i ? midSentence(label(k)) : label(k)));
   const head = { count: run.length, kinds: kinds.join(", "), faces: run.slice(0, 3).map(({ nsfw, name, avatar }) => ({ nsfw, name, avatar })) };
@@ -369,7 +370,7 @@ function inRun(key: string, own: HiddenView): View {
 }
 
 /** What a cell shows now, from the page. X recycles cells: one with another post in it starts over. */
-function claim(cell: HTMLElement) {
+function claim(cell: HTMLElement, covering: boolean) {
   const t = identify(cell);
   let c = cells.get(cell);
   if (c?.key !== t?.key) {
@@ -377,7 +378,10 @@ function claim(cell: HTMLElement) {
     cell.removeAttribute("data-sg");
     c = undefined;
   }
-  c ??= { key: t?.key, view: NONE, sig: "" };
+  // Under an overlay, a post already on the page stays on the page it was on.
+  const path = c && covering && !cell.closest(OVERLAY) ? c.path : location.pathname;
+  c ??= { key: t?.key, path, view: NONE, sig: "" };
+  c.path = path;
   c.matched = t && !!t.post;
   cells.set(cell, c);
   return { cell, c, t };
@@ -386,11 +390,13 @@ function claim(cell: HTMLElement) {
 /** Draws every cell, since a run is drawn across its cells. What's already as it should be isn't touched. */
 function sync(clicked?: HTMLElement) {
   if (dead) return;
-  drawn = [...document.querySelectorAll<HTMLElement>(CELL)].map(claim);
-  for (const { cell, c } of drawn) place(cell, c);
+  const covering = !!document.querySelector(OVERLAY);
+  drawn = [...document.querySelectorAll<HTMLElement>(CELL)].map((cell) => claim(cell, covering));
+  // Last to first: a post both on the page and in the overlay after it keeps its place on the page.
+  for (const { cell, c } of drawn.toReversed()) place(cell, c);
   for (const { cell, c, t } of drawn) {
-    const own = viewOf(t);
-    let view = (own.state === "folded" || own.state === "open") && t?.post ? inRun(t.key, own) : own;
+    const own = viewOf(t, c.path);
+    let view = (own.state === "folded" || own.state === "open") && t?.post ? inRun(t.key, c.path, own) : own;
     // No jumps: a post above the screen changes height only once it's back in view.
     if (c.sig && cell !== clicked && shape(view) !== shape(c.view) && cell.getBoundingClientRect().top < 0) view = c.view;
     const sig = JSON.stringify(view);
@@ -521,7 +527,9 @@ function onBarClick(e: MouseEvent) {
   // A script on the page can't press these.
   const target = (e.target as Element).closest("button");
   const bar = e.currentTarget as HTMLElement;
-  if (!e.isTrusted || !target || dead) return;
+  const cell = bar.parentElement;
+  const c = cell && cells.get(cell);
+  if (!e.isTrusted || !target || !c || dead) return;
   e.preventDefault();
   const key = bar.dataset.key ?? "";
   const handle = posts.get(key)?.author.handle;
@@ -533,8 +541,8 @@ function onBarClick(e: MouseEvent) {
     case "roll": {
       // Hide on a run puts all of it back, with any post opened from it.
       const unroll = target.dataset.act === "unroll";
-      const own = hiddenAt(key);
-      for (const k of own ? runFrom(key, own, !unroll).keys() : []) {
+      const own = hiddenAt(key, c.path);
+      for (const k of own ? runFrom(key, c.path, own, !unroll).keys() : []) {
         if (unroll) unrolled.add(k);
         else for (const set of [unrolled, opened]) set.delete(k);
       }
@@ -553,8 +561,7 @@ function onBarClick(e: MouseEvent) {
       if (released.get(key) === "post") letPost(key, false);
       else if (handle) trustAuthor(handle, false);
   }
-  const cell = bar.parentElement;
-  if (cell) sync(cell);
+  sync(cell);
 }
 
 // Settings and let-throughs, from this tab, other tabs or the popup. A let-through shows its line
@@ -676,8 +683,6 @@ function checkTheme() {
 const observer = new MutationObserver((records) => {
   // Counts and clocks tick all the time. Only elements coming and going, or X taking over its page, change what's drawn.
   if (dead || !records.some((r) => r.type === "attributes" || [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element))) return;
-  // X is a single-page app, and where it is decides what may be hidden.
-  path = location.pathname;
   sync();
   pumpSoon();
   if (!bodyObserved && document.body) {

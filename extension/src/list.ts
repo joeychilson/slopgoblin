@@ -2,7 +2,7 @@
 // id with its menu. popup.ts decides what's listed and what each action does. Also the DOM helpers
 // the popup shares.
 
-import { displayName, GROUP_IDS, GROUPS, isNsfw, KINDS, label, midSentence } from "./filter";
+import { displayName, GROUP_IDS, GROUPS, isNsfw, KINDS } from "./filter";
 import type { Group, Kind } from "./filter";
 import type { Checked } from "./store";
 
@@ -194,9 +194,9 @@ function fillRow(li: HTMLLIElement, row: Row) {
   if (rowMenu.parentElement === li) fillMenu(row);
 }
 
-function fillMenu({ entry, kind }: Row) {
+function fillMenu({ entry }: Row) {
   const [not, always] = rowMenu.children as unknown as HTMLElement[];
-  setText(not!.lastElementChild!, `Not ${midSentence(label(kind))}`);
+  setText(not!.lastElementChild!, "Don’t hide this post");
   setText(always!.lastElementChild!, `Always show ${displayName(entry)}`);
 }
 

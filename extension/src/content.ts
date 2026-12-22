@@ -198,7 +198,6 @@ interface HiddenView {
   state: "folded" | "open";
   kind: Kind;
   label: string;
-  not: string;
   sure: boolean;
   nsfw: boolean;
   name: string;
@@ -270,7 +269,7 @@ function viewOf(t: Target | undefined): View {
   if (t.ad) {
     const h = t.ad.handle;
     if (!inScope(path, t.key, true) || !adHidden(h, reader())) return NONE;
-    return hidden(t.key, { kind: "sponsored", label: label("sponsored"), not: "", sure: true, nsfw: false, name: h ? `@${h}` : "an advertiser", avatar: t.ad.avatar });
+    return hidden(t.key, { kind: "sponsored", label: label("sponsored"), sure: true, nsfw: false, name: h ? `@${h}` : "an advertiser", avatar: t.ad.avatar });
   }
   const post = t.post;
   if (!post) return NONE;
@@ -286,7 +285,6 @@ function viewOf(t: Target | undefined): View {
   return hidden(post.id, {
     kind: v.kind,
     label: reason(v.kind, v.possibly),
-    not: `Not ${midSentence(label(v.kind))}`,
     sure: !!sure,
     nsfw: isNsfw(v.kind),
     name: displayName(post.author),
@@ -504,7 +502,7 @@ function render(cell: HTMLElement, c: Shown, view: View, focus: boolean) {
       line.append(col, words);
       if (!view.sure) {
         const links = el("span", "sg-links");
-        links.append(button("not", view.not, "sg-quiet"), button("always", `Always show ${view.name}`, "sg-quiet"));
+        links.append(button("not", "Don’t hide this post", "sg-quiet"), button("always", `Always show ${view.name}`, "sg-quiet"));
         line.append(links);
       }
       line.append(button("hide", "Hide", "sg-link"));

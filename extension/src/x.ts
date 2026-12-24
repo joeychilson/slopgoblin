@@ -405,10 +405,22 @@ export function inScope(path: string, id: string, ad = false): boolean {
 // that's an item of X's list. On the rewrite it's the post itself, as one item can hold several.
 
 const OLD = '[data-testid="cellInnerDiv"]';
-/** A page X's server drew has no data-virtualized until X's own code has taken it over. Until then it's X's alone. */
-const ITEM = "ul[data-virtualized] > li[data-key]";
+/** X's code positions a list once it runs it. Until then a list X's server drew is X's alone. */
+const PLACED = "position: relative";
+const LIST = `ul[style*="${PLACED}"]`;
+const ITEM = `${LIST} > li`;
 const POST = '[role="article"][data-href]';
 export const CELL = `${OLD}, ${ITEM} ${POST}`;
+
+/** Whether this is X's code taking over a list its server drew. */
+export const tookOver = (r: MutationRecord) => r.type === "attributes" && (r.target as Element).matches(LIST) && !r.oldValue?.includes(PLACED);
+
+/**
+ * Posts on a page with no cell at all, which means X has changed its markup. Only on pages whose
+ * posts are judged, not under an overlay, and once X's code has had time to take the page over.
+ */
+export const strays = () =>
+  performance.now() > 10_000 && inScope(location.pathname, "", true) && !document.querySelector(`${CELL}, ${OVERLAY}`) ? document.querySelectorAll('[role="article"]').length : 0;
 
 /** The composer or a photo, drawn over the page. The address is its own while it's open, and the page keeps its posts. */
 export const OVERLAY = '[aria-modal="true"]';

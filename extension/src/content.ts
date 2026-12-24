@@ -6,7 +6,7 @@ import { buildInput, displayName, isNsfw, label, midSentence, reason, type Kind,
 import { adHidden, anyGroupOn, exempt, judge, mayAsk, sureOdds, type Reader } from "./rules";
 import { DEFAULTS, readSettings, trust, trusting } from "./store";
 import type { Asked, Checked, Hello, Lookup, Ping, Settings, ToPopup, ToTab, ToWorker } from "./store";
-import { beside, CELL, contextOf, EVENT, inScope, joinParents, mergePost, onEmbedded, OVERLAY, readCell, readFollow, readPosts, readTheme, readViewer, wanted, type Theme, type Viewer } from "./x";
+import { beside, CELL, contextOf, EVENT, inScope, joinParents, mergePost, onEmbedded, OVERLAY, readCell, readFollow, readPosts, readTheme, readViewer, strays, tookOver, wanted, type Theme, type Viewer } from "./x";
 
 const MAX_ASKING = 4;
 const GAVE_UP_MS = 20_000;
@@ -639,7 +639,7 @@ function report(post: Post, { odds, sure, place }: Pick<Checked, "odds" | "sure"
 }
 
 // "Can't read posts on this page": 5 or more drawn posts that match nothing in X's data, and more
-// of those than matched ones.
+// of those than matched ones, or 5 or more on a page with no cells.
 
 let readableTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -647,7 +647,7 @@ function checkReadable() {
   readableTimer ??= setTimeout(() => {
     readableTimer = undefined;
     let matched = 0;
-    let unmatched = 0;
+    let unmatched = strays();
     for (const { c } of drawn) if (c.matched !== undefined) c.matched ? matched++ : unmatched++;
     const now = unmatched >= 5 && unmatched > matched;
     if (now !== unreadable && !dead) {
@@ -681,8 +681,8 @@ function checkTheme() {
 // it's seen.
 
 const observer = new MutationObserver((records) => {
-  // Counts and clocks tick all the time. Only elements coming and going, or X taking over its page, change what's drawn.
-  if (dead || !records.some((r) => r.type === "attributes" || [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element))) return;
+  // Counts and clocks tick all the time. Only elements coming and going, or X taking over a list, change what's drawn.
+  if (dead || !records.some((r) => tookOver(r) || [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element))) return;
   sync();
   pumpSoon();
   if (!bodyObserved && document.body) {
@@ -749,7 +749,7 @@ function teardown() {
 
 document.addEventListener(EVENT, onResponse);
 onEmbedded(receive);
-observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-virtualized"] });
+observer.observe(document, { childList: true, subtree: true, attributeFilter: ["style"], attributeOldValue: true });
 addEventListener("scroll", onScroll, { capture: true, passive: true });
 chrome.runtime.onMessage.addListener(onMessage);
 chrome.storage.sync.onChanged.addListener(onSettings);

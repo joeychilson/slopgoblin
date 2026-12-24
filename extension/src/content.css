@@ -18,6 +18,11 @@
   visibility: visible;
 }
 
+/* X's rewrite never measures a row with no height, and keeps the room its post had. */
+[role="article"][data-sg="tucked"] {
+  height: 1px;
+}
+
 /* Out to the post's edges, as on the old site. */
 [role="article"][data-sg="open"] > .sg-bar {
   margin: -12px -16px 12px;

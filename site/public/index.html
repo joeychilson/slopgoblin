@@ -314,7 +314,7 @@ footer p { flex-basis: 100%; font-size: 13px; }
     </div>
     <div class="facts">
       <h3>How does it work?</h3>
-      <p>As you scroll X, Google’s Gemini checks posts using your key. Slop Goblin folds the junk into a single line that tells you why. You can let a post through or always show its author.</p>
+      <p>As you scroll X, Google’s Gemini checks posts using your key. Slop Goblin folds the junk into a single line that tells you why, and ads just disappear. You can let a post through or always show its author.</p>
       <h3>What does it cost?</h3>
       <p>A free key works. Its rate limit can slow things down if you scroll fast. A paid key costs about 21¢ per 1,000 posts checked.</p>
       <h3>Where do posts go?</h3>
@@ -348,7 +348,7 @@ const POSTS = [
   { id: 3, name: 'Moon Calls 🚀', handle: 'mooncalls', hue: 140, group: 'grifts', label: 'Crypto shilling', p: 0.97, text: 'This gem is about to 100x. Presale closes tonight, DM me before it’s too late.' },
   { id: 4, name: 'Clip Vault', handle: 'clipvault', hue: 200, group: 'bait', label: 'Clickbait', p: 0.35, text: 'I didn’t know this 😱😱 wait for the end' },
   { id: 5, name: 'Metro Desk', handle: 'metrodesk', hue: 240, p: 0.08, text: 'Line 4 trains are running every 12 minutes this weekend while crews replace track north of Elm St.' },
-  { id: 6, name: 'Northwind Bank', handle: 'northwindbank', hue: 215, group: 'ads', label: 'Paid promotion', sure: true, text: 'Banking that keeps up with you. Open an account in minutes.' },
+  { id: 6, name: 'Northwind Bank', handle: 'northwindbank', hue: 215, ad: true, text: 'Banking that keeps up with you. Open an account in minutes.' },
   { id: 7, name: 'Tyler | AI Growth', handle: 'tylergrowth', hue: 260, group: 'ai', label: 'AI-written', p: 0.48, text: 'AI won’t replace you. A person using AI will. Here are 10 tools that will make you unstoppable 🧵' },
   { id: 8, name: 'Poll Farm', handle: 'pollfarm', hue: 30, group: 'bait', label: 'Engagement bait', p: 0.74, text: 'Which one are you? Reply below and I’ll follow back 👇' },
   { id: 9, name: 'June Pixel', handle: 'junedraws', hue: 335, text: 'Drew my cat at his actual resolution.', image: 'kitten.png', alt: 'A tiny pixel drawing of a ginger cat' },
@@ -397,7 +397,6 @@ const avatar = (p) => `<span class="av" style="--h:${p.hue}">${p.name[0]}</span>
 // The extension's rule: hidden when the post's kind is switched on and its score is over the cut.
 function verdict(p) {
   if (!state.enabled || !p.group || state.off.has(p.group) || state.let.has(p.id) || state.trusted.has(p.handle)) return;
-  if (p.sure) return p.label;
   if (p.p <= CUTS[state.level]) return;
   return p.p <= CUTS.balanced ? `Possibly ${lower(p.label)}` : p.label;
 }
@@ -419,7 +418,7 @@ function render() {
         const open = state.menu === p.id;
         const items = [['check', 'let', 'Don’t hide this post'], ['trust', 'trust', `Always show ${p.name}`]];
         const menu = open ? `<div class="menu">${items.map(([i, act, t]) => `<button data-act="${act}" data-id="${p.id}">${icon(ICON[i])}<span>${esc(t)}</span></button>`).join('')}</div>` : '';
-        return `<li class="row${open ? ' open' : ''}">${avatar(p)}<button class="bd" data-act="show" data-id="${p.id}" title="Show post"><span class="nm">${esc(p.name)}</span><span class="tx">${esc(p.text)}</span></button>${p.sure ? '' : `<button class="more" data-menu="${p.id}" aria-label="Actions for ${esc(p.name)}" aria-expanded="${open}"><svg width="16" height="4" viewBox="0 0 16 4"><rect width="4" height="4"/><rect x="6" width="4" height="4"/><rect x="12" width="4" height="4"/></svg></button>`}${menu}</li>`;
+        return `<li class="row${open ? ' open' : ''}">${avatar(p)}<button class="bd" data-act="show" data-id="${p.id}" title="Show post"><span class="nm">${esc(p.name)}</span><span class="tx">${esc(p.text)}</span></button><button class="more" data-menu="${p.id}" aria-label="Actions for ${esc(p.name)}" aria-expanded="${open}"><svg width="16" height="4" viewBox="0 0 16 4"><rect width="4" height="4"/><rect x="6" width="4" height="4"/><rect x="12" width="4" height="4"/></svg></button>${menu}</li>`;
       }).join('')).join('')
     : '<li class="empty">Nothing hidden yet. Posts get checked as you scroll.</li>';
   // Near the bottom of the list, a menu opens upward rather than under the dock.
@@ -427,18 +426,20 @@ function render() {
   if (menu && menu.getBoundingClientRect().bottom > $('rows').getBoundingClientRect().bottom) menu.classList.add('up');
   // Hidden posts in a row share one row. Its Show unrolls them under it, and its Hide rolls them
   // back. Each post is in a rolled run ('in'), an unrolled one ('out'), or neither.
-  const loose = (i) => !!POSTS[i] && !!verdict(POSTS[i]) && state.out.has(POSTS[i].id);
-  const runOf = (i) => (!POSTS[i] || !verdict(POSTS[i]) ? '' : loose(i) && (loose(i - 1) || loose(i + 1)) ? 'out' : state.open.has(POSTS[i].id) ? '' : 'in');
+  // An ad just goes.
+  const feed = POSTS.filter((p) => !p.ad || !state.enabled || state.off.has('ads'));
+  const loose = (i) => !!feed[i] && !!verdict(feed[i]) && state.out.has(feed[i].id);
+  const runOf = (i) => (!feed[i] || !verdict(feed[i]) ? '' : loose(i) && (loose(i - 1) || loose(i + 1)) ? 'out' : state.open.has(feed[i].id) ? '' : 'in');
   const row = (posts, act, label, link) => `<button class="post folded" ${act}><span class="col">${posts.slice(0, 3).map((p) => `<span>${avatar(p)}</span>`).join('')}</span><span class="lbl">${label}</span><em>${link}</em></button>`;
-  $('feed').innerHTML = POSTS.map((p, i) => {
+  $('feed').innerHTML = feed.map((p, i) => {
     const v = verdict(p);
     const media = p.image ? `<img class="gob" width="76" height="54" src="${p.image}" alt="${p.alt}">` : '';
-    const post = `${avatar(p)}<div><div class="who"><b>${esc(p.name)}</b> @${p.handle} · 2h</div><div class="tx">${esc(p.text)}</div>${media}</div>`;
+    const post = `${avatar(p)}<div><div class="who"><b>${esc(p.name)}</b> @${p.handle} · ${p.ad ? 'Ad' : '2h'}</div><div class="tx">${esc(p.text)}</div>${media}</div>`;
     const kind = runOf(i);
     const first = kind && runOf(i - 1) !== kind;
     let end = i + 1;
     while (first && runOf(end) === kind) end++;
-    const run = POSTS.slice(i, end);
+    const run = feed.slice(i, end);
     let head = '';
     if (kind === 'in' && !first) return '';
     if (run.length > 1) {
@@ -449,7 +450,7 @@ function render() {
     }
     if (v && !state.open.has(p.id)) return head + row([p], `data-open="${p.id}"`, `<b>${esc(v)}</b> from ${esc(p.name)}`, 'Show');
     if (v) {
-      const argue = p.sure ? '' : `<button data-act="let" data-id="${p.id}">Don’t hide this post</button><button data-act="trust" data-id="${p.id}">Always show ${esc(p.name)}</button>`;
+      const argue = `<button data-act="let" data-id="${p.id}">Don’t hide this post</button><button data-act="trust" data-id="${p.id}">Always show ${esc(p.name)}</button>`;
       return `${head}<div class="post shown"><div class="bar"><svg viewBox="0 0 16 11"><use href="#g-tiny"/></svg><b>${esc(v)}</b>${argue}<button class="link end" data-fold="${p.id}">Hide</button></div>${post}</div>`;
     }
     if (state.enabled && (state.let.has(p.id) || state.trusted.has(p.handle))) {

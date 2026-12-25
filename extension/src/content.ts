@@ -269,7 +269,7 @@ function identify(cell: HTMLElement): Target | undefined {
 
 function viewOf(t: Target | undefined, path: string): View {
   if (!ready || !t?.key) return NONE;
-  // An ad leaves nothing behind: X says it's one, so there's no mistake to look for.
+  // An ad leaves nothing behind, here or in the popup: X says it's one, so there's no mistake to look for.
   if (t.ad) return inScope(path, t.key, true) && adHidden(t.ad.handle, reader()) ? TUCKED : NONE;
   const post = t.post;
   if (!post) return NONE;
@@ -278,10 +278,10 @@ function viewOf(t: Target | undefined, path: string): View {
   const judged = judge(post, reader(), path, answers.get(post.id)?.odds);
   if (!judged) return NONE;
   const { verdict: v, sure } = judged;
+  if (sure === "sponsored") return v.hide ? TUCKED : NONE;
   report(post, judged);
   hiddenHere.set(post.id, v.hide);
   if (!v.hide || !v.kind) return NONE;
-  if (sure === "sponsored") return TUCKED;
   const avatar = post.author.avatar?.startsWith(AVATARS) ? post.author.avatar : undefined;
   return hidden(post.id, {
     kind: v.kind,

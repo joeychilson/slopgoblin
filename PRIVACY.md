@@ -55,9 +55,9 @@ it to improve its products.
   post was last seen.
 - **The popup's list**: for each post checked since Chrome started that some setting would hide,
   its ID, the author's name, handle and avatar address, its first 600 characters, whether it was in
-  a feed or under a post, and the model's scores (or that it's an ad or a betting brand's). It's
-  kept in Chrome's session storage, with when you last opened the popup, and cleared when Chrome
-  quits.
+  a feed or under a post, and the model's scores (or that it's a betting brand's). X's own ads
+  aren't in it. It's kept in Chrome's session storage, with when you last opened the popup, and
+  cleared when Chrome quits.
 - **This month's usage**: how many posts were checked and how many tokens that took.
 - **X's theme** (light, dim or dark), so the popup can match it.
 

@@ -200,7 +200,7 @@ function fillRow(li: HTMLLIElement, row: Row) {
   text.classList.toggle("empty", isNsfw(kind) || !entry.text);
   const button = li.querySelector<HTMLElement>(".more")!;
   button.setAttribute("aria-label", `Actions for ${name}`);
-  // Ads and betting brands' own posts have nothing to argue with.
+  // A betting brand's own posts have nothing to argue with.
   button.hidden = !!entry.sure;
 }
 

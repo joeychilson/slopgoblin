@@ -1,7 +1,7 @@
 // Forwards what the extension's own page.ts copies (so never a direct message or chat), and which
 // posts came on screen, to the recorder's worker.
 
-import { CELL, EVENT, onEmbedded, readCell } from "../../src/x";
+import { EVENT, findCells, onEmbedded, readCell } from "../../src/x";
 
 const forward = (entry: object) =>
   void chrome.runtime.sendMessage({ ...entry, at: Date.now(), page: location.pathname + location.search }).catch(() => {});
@@ -33,7 +33,7 @@ const visible = new IntersectionObserver(
 );
 const watched = new WeakSet<Element>();
 new MutationObserver(() => {
-  for (const cell of document.querySelectorAll(CELL)) {
+  for (const cell of findCells()) {
     if (watched.has(cell)) continue;
     watched.add(cell);
     visible.observe(cell);

@@ -6,7 +6,7 @@ import { buildInput, displayName, isNsfw, label, midSentence, reason, type Kind,
 import { adHidden, anyGroupOn, exempt, judge, mayAsk, sureOdds, type Reader } from "./rules";
 import { DEFAULTS, readSettings, trust, trusting } from "./store";
 import type { Asked, Checked, Hello, Lookup, Ping, Settings, ToPopup, ToTab, ToWorker } from "./store";
-import { beside, CELL, contextOf, EVENT, inScope, joinParents, mergePost, onEmbedded, OVERLAY, readCell, readFollow, readPosts, readTheme, readViewer, strays, tookOver, wanted, type Theme, type Viewer } from "./x";
+import { beside, contextOf, EVENT, findCells, inScope, joinParents, mergePost, onEmbedded, OVERLAY, readCell, readFollow, readPosts, readTheme, readViewer, strays, tookOver, wanted, type Theme, type Viewer } from "./x";
 
 const MAX_ASKING = 4;
 const GAVE_UP_MS = 20_000;
@@ -254,10 +254,11 @@ function identify(cell: HTMLElement): Target | undefined {
   const { id } = found;
   const post = id ? posts.get(id) : undefined;
   if (post) return { key: post.id, post };
-  if (!found.ad) return { key: id ?? "" };
+  const labeled = found.ad();
+  if (!labeled) return { key: id ?? "" };
   // An ad may show "Ad" in place of a timestamp link: match it by its author and text.
-  const handle = found.ad.handle?.toLowerCase();
-  const text = normalize(found.ad.text);
+  const handle = labeled.handle?.toLowerCase();
+  const text = normalize(labeled.text);
   const ads = handle ? [...posts.values()].filter((p) => p.promoted && p.author.handle.toLowerCase() === handle) : [];
   const ad = ads.find((p) => normalize(p.text) === text) ?? (ads.length === 1 ? ads[0] : undefined);
   if (ad) return { key: ad.id, post: ad };
@@ -390,8 +391,10 @@ function claim(cell: HTMLElement, covering: boolean) {
 /** Draws every cell, since a run is drawn across its cells. What's already as it should be isn't touched. */
 function sync(clicked?: HTMLElement) {
   if (dead) return;
-  const covering = !!document.querySelector(OVERLAY);
-  drawn = [...document.querySelectorAll<HTMLElement>(CELL)].map((cell) => claim(cell, covering));
+  const found = findCells();
+  // An overlay matters only to a post drawn at another address, and looking for one takes a search of the page.
+  const covering = found.some((cell) => (cells.get(cell)?.path ?? location.pathname) !== location.pathname) && !!document.querySelector(OVERLAY);
+  drawn = found.map((cell) => claim(cell, covering));
   // Last to first: a post both on the page and in the overlay after it keeps its place on the page.
   for (const { cell, c } of drawn.toReversed()) place(cell, c);
   for (const { cell, c, t } of drawn) {

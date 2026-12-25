@@ -410,7 +410,10 @@ const PLACED = "position: relative";
 const LIST = `ul[style*="${PLACED}"]`;
 const ITEM = `${LIST} > li`;
 const POST = '[role="article"][data-href]';
-export const CELL = `${OLD}, ${ITEM} ${POST}`;
+const CELL = `${OLD}, ${ITEM} ${POST}`;
+
+/** Every cell on the page. Chrome finds each site's far faster alone than both as one selector, and a page has only one's. */
+export const findCells = () => [OLD, `${ITEM} ${POST}`].flatMap((s) => [...document.querySelectorAll<HTMLElement>(s)]);
 
 /** Whether this is X's code taking over a list its server drew. */
 export const tookOver = (r: MutationRecord) => r.type === "attributes" && (r.target as Element).matches(LIST) && !r.oldValue?.includes(PLACED);
@@ -420,35 +423,31 @@ export const tookOver = (r: MutationRecord) => r.type === "attributes" && (r.tar
  * posts are judged, not under an overlay, and once X's code has had time to take the page over.
  */
 export const strays = () =>
-  performance.now() > 10_000 && inScope(location.pathname, "", true) && !document.querySelector(`${CELL}, ${OVERLAY}`) ? document.querySelectorAll('[role="article"]').length : 0;
+  performance.now() > 10_000 && inScope(location.pathname, "", true) && !findCells().length && !document.querySelector(OVERLAY) ? document.querySelectorAll('[role="article"]').length : 0;
 
 /** The composer or a photo, drawn over the page. The address is its own while it's open, and the page keeps its posts. */
 export const OVERLAY = '[aria-modal="true"]';
 
-export interface Drawn {
-  id?: string;
-  /** X labels it an ad, whose link to itself the old site may leave out. */
-  ad?: { handle?: string; text: string };
-}
-
 const idIn = (href: string | null | undefined) => /\/status\/(\d+)/.exec(href ?? "")?.[1];
 
-/** The post drawn in a cell, if there is one. */
-export function readCell(cell: Element): Drawn | undefined {
+/**
+ * The post drawn in a cell, if there is one. `ad` looks for X's label, which takes a search of the
+ * whole post: an ad's link to itself may be missing on the old site.
+ */
+export function readCell(cell: Element): { id?: string; ad(): { handle?: string; text: string } | undefined } | undefined {
   if (cell.matches(POST)) {
     const href = cell.getAttribute("data-href");
-    const isAd = cell.closest(ITEM)?.getAttribute("data-key")?.startsWith("promoted-") || cell.querySelector('[id$="-promoted"]');
-    return { id: idIn(href), ...(isAd && { ad: { handle: /^\/(\w+)\//.exec(href ?? "")?.[1], text: cell.querySelector('[id$="-text"]')?.textContent ?? "" } }) };
+    const isAd = () => cell.closest(ITEM)?.getAttribute("data-key")?.startsWith("promoted-") || cell.querySelector('[id$="-promoted"]');
+    return { id: idIn(href), ad: () => (isAd() ? { handle: /^\/(\w+)\//.exec(href ?? "")?.[1], text: cell.querySelector('[id$="-text"]')?.textContent ?? "" } : undefined) };
   }
   const article = cell.querySelector('article[data-testid="tweet"]');
   if (!article) return;
   // The post's own timestamp link comes before a quoted post's.
   const own = [...article.querySelectorAll('a[href*="/status/"]')].find((a) => a.querySelector("time"));
   // X wraps ads in placementTracking outside the article. It also wraps videos, inside it.
-  const tracking = article.parentElement?.closest('[data-testid="placementTracking"]');
-  const isAd = !!tracking && cell.contains(tracking);
+  const isAd = () => cell.contains(article.parentElement!.closest('[data-testid="placementTracking"]'));
   const part = (name: string) => article.querySelector(`[data-testid="${name}"]`)?.textContent ?? "";
-  return { id: idIn(own?.getAttribute("href")), ...(isAd && { ad: { handle: /@(\w+)/.exec(part("User-Name"))?.[1], text: part("tweetText") } }) };
+  return { id: idIn(own?.getAttribute("href")), ad: () => (isAd() ? { handle: /@(\w+)/.exec(part("User-Name"))?.[1], text: part("tweetText") } : undefined) };
 }
 
 type Side = "previousElementSibling" | "nextElementSibling";

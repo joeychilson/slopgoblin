@@ -696,15 +696,6 @@ code {
   line-height: 1.45;
 }
 
-.fine a {
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-.fine a:hover {
-  text-decoration: underline;
-}
-
 .hero {
   display: grid;
   justify-items: center;
@@ -778,13 +769,16 @@ code {
   font-size: 12.5px;
   line-height: 1.4;
 }
-.hints a {
-  color: var(--yellow);
+a {
+  color: var(--ink);
   font-weight: 600;
   text-decoration: none;
 }
-.hints a:hover {
+a:hover {
   text-decoration: underline;
+}
+.hints a {
+  color: var(--yellow);
 }
 
 @media (prefers-reduced-motion: reduce) {

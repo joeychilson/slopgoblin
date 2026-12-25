@@ -211,7 +211,7 @@ interface Head {
   kinds: string;
   faces: Face[];
 }
-/** In a run of folded posts, the first is drawn as the `run` and the rest are `tucked` under it. */
+/** In a run of folded posts, the first is drawn as the `run` and the rest are `tucked` under it. So is an ad, anywhere. */
 type View =
   | { state: "none" }
   | { state: "tucked" }
@@ -227,8 +227,8 @@ const shape = (v: View) => (v.state === "run" ? "folded" : "head" in v && v.head
 interface Target {
   key: string;
   post?: Post;
-  /** An ad X labels whose data never came through: X's own label is enough to fold it. */
-  ad?: { handle?: string; avatar?: string };
+  /** An ad X labels whose data never came through: X's own label is enough to hide it. */
+  ad?: { handle?: string };
 }
 
 interface Shown {
@@ -238,6 +238,8 @@ interface Shown {
   view: View;
   sig: string;
   bar?: HTMLElement;
+  /** An ad hidden here. The posts around it are next to each other. */
+  ad?: boolean;
   /** Whether the article drawn matched a post from X's data; undefined with no article. */
   matched?: boolean;
 }
@@ -262,17 +264,13 @@ function identify(cell: HTMLElement): Target | undefined {
   const ads = handle ? [...posts.values()].filter((p) => p.promoted && p.author.handle.toLowerCase() === handle) : [];
   const ad = ads.find((p) => normalize(p.text) === text) ?? (ads.length === 1 ? ads[0] : undefined);
   if (ad) return { key: ad.id, post: ad };
-  const avatar = cell.querySelector<HTMLImageElement>(`img[src^="${AVATARS}profile_images/"]`)?.src;
-  return { key: id ?? `ad:${handle}:${text}`, ad: { handle, avatar } };
+  return { key: id ?? `ad:${handle}:${text}`, ad: { handle } };
 }
 
 function viewOf(t: Target | undefined, path: string): View {
   if (!ready || !t?.key) return NONE;
-  if (t.ad) {
-    const h = t.ad.handle;
-    if (!inScope(path, t.key, true) || !adHidden(h, reader())) return NONE;
-    return hidden(t.key, { kind: "sponsored", label: label("sponsored"), sure: true, nsfw: false, name: h ? `@${h}` : "an advertiser", avatar: t.ad.avatar });
-  }
+  // An ad leaves nothing behind: X says it's one, so there's no mistake to look for.
+  if (t.ad) return inScope(path, t.key, true) && adHidden(t.ad.handle, reader()) ? TUCKED : NONE;
   const post = t.post;
   if (!post) return NONE;
   const why = released.get(post.id);
@@ -283,6 +281,7 @@ function viewOf(t: Target | undefined, path: string): View {
   report(post, judged);
   hiddenHere.set(post.id, v.hide);
   if (!v.hide || !v.kind) return NONE;
+  if (sure === "sponsored") return TUCKED;
   const avatar = post.author.avatar?.startsWith(AVATARS) ? post.author.avatar : undefined;
   return hidden(post.id, {
     kind: v.kind,
@@ -322,9 +321,13 @@ const runKey = (c: Shown | null) => (c?.matched && c.key) || "";
 
 /** Reads a cell's neighbors off the page. One that isn't drawn says nothing. */
 function place(cell: HTMLElement, c: Shown) {
-  const at = (n: Element | null | undefined) => n && cells.get(n as HTMLElement);
-  const up = at(beside(cell, "previousElementSibling"));
-  const down = at(beside(cell, "nextElementSibling"));
+  const next = (side: "previousElementSibling" | "nextElementSibling") => {
+    let n = beside(cell, side);
+    while (n && cells.get(n as HTMLElement)?.ad) n = beside(n, side);
+    return n && cells.get(n as HTMLElement);
+  };
+  const up = next("previousElementSibling");
+  const down = next("nextElementSibling");
   if (up !== undefined) link(runKey(up), runKey(c));
   if (down !== undefined) link(runKey(c), runKey(down));
 }
@@ -384,8 +387,10 @@ function claim(cell: HTMLElement, covering: boolean) {
   c ??= { key: t?.key, path, view: NONE, sig: "" };
   c.path = path;
   c.matched = t && !!t.post;
+  const own = viewOf(t, path);
+  c.ad = own === TUCKED;
   cells.set(cell, c);
-  return { cell, c, t };
+  return { cell, c, t, own };
 }
 
 /** Draws every cell, since a run is drawn across its cells. What's already as it should be isn't touched. */
@@ -396,9 +401,8 @@ function sync(clicked?: HTMLElement) {
   const covering = found.some((cell) => (cells.get(cell)?.path ?? location.pathname) !== location.pathname) && !!document.querySelector(OVERLAY);
   drawn = found.map((cell) => claim(cell, covering));
   // Last to first: a post both on the page and in the overlay after it keeps its place on the page.
-  for (const { cell, c } of drawn.toReversed()) place(cell, c);
-  for (const { cell, c, t } of drawn) {
-    const own = viewOf(t, c.path);
+  for (const { cell, c } of drawn.toReversed()) if (!c.ad) place(cell, c);
+  for (const { cell, c, t, own } of drawn) {
     let view = (own.state === "folded" || own.state === "open") && t?.post ? inRun(t.key, c.path, own) : own;
     // No jumps: a post above the screen changes height only once it's back in view.
     if (c.sig && cell !== clicked && shape(view) !== shape(c.view) && cell.getBoundingClientRect().top < 0) view = c.view;

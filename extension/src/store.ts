@@ -125,7 +125,7 @@ export interface Status {
   error?: string;
 }
 
-/** A post checked this session, for the popup's list. No more than the popup shows. */
+/** A post checked this session that some setting would hide, for the popup's list. No more than the popup shows. */
 export interface Checked {
   id: string;
   handle: string;
@@ -140,7 +140,7 @@ export interface Checked {
   place?: Place;
   at: number;
 }
-export const CHECKED_CAP = 3000;
+export const CHECKED_CAP = 1000;
 
 export type ToWorker =
   | { type: "hello" }

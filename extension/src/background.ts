@@ -3,7 +3,7 @@
 // wait is told how long. Chrome may stop it at any moment: what must survive is in storage.
 
 import { decide, FILTER_VERSION, textOnlyInput, type Input, type Odds } from "./filter";
-import { covers, listed } from "./rules";
+import { covers, hideable, listed } from "./rules";
 import * as store from "./store";
 import type { Asked, Checked, Hello, Lookup, Settings, Status, ToTab, ToWorker } from "./store";
 
@@ -165,7 +165,7 @@ async function judge(id: string, input: Input, context: number): Promise<Asked> 
   }
 }
 
-// The session's checked posts, newest first, and the badge that counts the hidden ones.
+// The session's checked posts that some setting would hide, newest first, and the badge that counts the hidden ones.
 
 function setChecked(next: Checked[]) {
   checked = next;
@@ -176,6 +176,8 @@ function setChecked(next: Checked[]) {
 function addChecked(entries: Checked[]) {
   // One entry per post, across tabs and within a batch: a later answer updates it in place.
   const byId = new Map(checked.map((e) => [e.id, e]));
+  entries = entries.filter((e) => byId.has(e.id) || hideable(e));
+  if (!entries.length) return;
   const fresh: Checked[] = [];
   for (const e of entries) {
     const kept = byId.get(e.id);

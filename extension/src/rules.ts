@@ -2,7 +2,7 @@
 // a setting change re-applies everywhere at once, without a request.
 
 import { CUTS, FILTER_VERSION, junk, KINDS, settled, type Kind, type Odds, type Place, type Post } from "./filter";
-import type { Checked, Settings } from "./store";
+import { DEFAULTS, type Checked, type Settings } from "./store";
 import { inScope, placeOf, type Viewer } from "./x";
 
 export interface Reader {
@@ -77,6 +77,9 @@ export const covers = (a: { context: number; version: number } | undefined, cont
 /** An ad drawn without X's data for it, so known only by its author, is hidden as Sponsored. */
 export const adHidden = (handle: string | undefined, r: Reader) =>
   r.settings.enabled && r.settings.groups.ads && !(handle && exemptHandle(handle, r));
+
+/** Whether any settings would hide a checked post: turning groups on or raising strictness only ever hides more. */
+export const hideable = (e: Checked) => verdict(e.odds, { ...DEFAULTS, strictness: "strict" }, e.place ?? "feed").hide;
 
 /** A checked post shows in the popup's list, and counts on the badge, while it would be hidden now. */
 export function listed(entry: Checked, settings: Settings, letThrough: { has(id: string): boolean }) {

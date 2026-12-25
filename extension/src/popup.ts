@@ -224,7 +224,7 @@ function renderNotice() {
 function place(): { text: string; button?: string; act?: () => void } | undefined {
   const t = tab;
   if (t.kind === "stale") return { text: "Reload to start. This tab was open before Slop Goblin was.", button: "Reload tab", act: () => chrome.tabs.reload(t.id) };
-  if (t.kind === "other" && !data.checked.length)
+  if (t.kind === "other" && !stored.checked)
     return { text: "Not on X. Open X and the goblin starts checking posts.", button: "Open x.com", act: () => chrome.tabs.create({ url: "https://x.com/home" }) };
   if (!data.rows.length && !undo) return { text: "Nothing hidden yet. Posts get checked as you scroll." };
 }

@@ -176,18 +176,19 @@ function setChecked(next: Checked[]) {
 function addChecked(entries: Checked[]) {
   // One entry per post, across tabs and within a batch: a later answer updates it in place.
   const byId = new Map(checked.map((e) => [e.id, e]));
-  entries = entries.filter((e) => byId.has(e.id) || hideable(e));
-  if (!entries.length) return;
   const fresh: Checked[] = [];
+  // An empty list is saved too: it tells the popup that posts have been checked.
+  let news = !checked.length;
   for (const e of entries) {
     const kept = byId.get(e.id);
     if (kept) Object.assign(kept, { odds: e.odds, sure: e.sure, place: e.place });
-    else {
+    else if (hideable(e)) {
       byId.set(e.id, e);
       fresh.push(e);
-    }
+    } else continue;
+    news = true;
   }
-  setChecked([...fresh.sort((a, b) => b.at - a.at), ...checked].slice(0, store.CHECKED_CAP));
+  if (news) setChecked([...fresh.sort((a, b) => b.at - a.at), ...checked].slice(0, store.CHECKED_CAP));
 }
 
 function updateBadge() {

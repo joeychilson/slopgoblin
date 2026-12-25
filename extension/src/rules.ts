@@ -83,8 +83,7 @@ export const hideable = (e: Checked) => verdict(e.odds, { ...DEFAULTS, strictnes
 
 /** A checked post shows in the popup's list, and counts on the badge, while it would be hidden now. */
 export function listed(entry: Checked, settings: Settings, letThrough: { has(id: string): boolean }) {
-  // Ads are no longer reported, but a list kept through an update from 0.9 has some.
-  if (entry.sure === "sponsored" || letThrough.has(entry.id) || settings.trusted.includes(entry.handle.toLowerCase())) return;
+  if (letThrough.has(entry.id) || settings.trusted.includes(entry.handle.toLowerCase())) return;
   const v = verdict(entry.odds, settings, entry.place ?? "feed");
   return v.hide ? v : undefined;
 }

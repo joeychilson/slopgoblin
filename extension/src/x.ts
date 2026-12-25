@@ -431,15 +431,11 @@ export const OVERLAY = '[aria-modal="true"]';
 const idIn = (href: string | null | undefined) => /\/status\/(\d+)/.exec(href ?? "")?.[1];
 
 /**
- * The post drawn in a cell, if there is one. `ad` looks for X's label, which takes a search of the
- * whole post: an ad's link to itself may be missing on the old site.
+ * The post drawn in a cell, if there is one. An ad's link to itself may be missing on the old site,
+ * so there `ad` looks for X's label, which takes a search of the whole post.
  */
-export function readCell(cell: Element): { id?: string; ad(): { handle?: string; text: string } | undefined } | undefined {
-  if (cell.matches(POST)) {
-    const href = cell.getAttribute("data-href");
-    const isAd = () => cell.closest(ITEM)?.getAttribute("data-key")?.startsWith("promoted-") || cell.querySelector('[id$="-promoted"]');
-    return { id: idIn(href), ad: () => (isAd() ? { handle: /^\/(\w+)\//.exec(href ?? "")?.[1], text: cell.querySelector('[id$="-text"]')?.textContent ?? "" } : undefined) };
-  }
+export function readCell(cell: Element): { id?: string; ad?(): { handle?: string; text: string } | undefined } | undefined {
+  if (cell.matches(POST)) return { id: idIn(cell.getAttribute("data-href")) };
   const article = cell.querySelector('article[data-testid="tweet"]');
   if (!article) return;
   // The post's own timestamp link comes before a quoted post's.

@@ -227,7 +227,7 @@ const shape = (v: View) => (v.state === "run" ? "folded" : "head" in v && v.head
 interface Target {
   key: string;
   post?: Post;
-  /** Set where X labels it an ad, which is enough to hide it if its data never came through. */
+  /** An ad X labels whose data never came through: the label is enough to hide it. */
   ad?: { handle?: string };
 }
 
@@ -255,15 +255,15 @@ function identify(cell: HTMLElement): Target | undefined {
   if (!found) return;
   const { id } = found;
   const post = id ? posts.get(id) : undefined;
-  if (post) return { key: post.id, post, ad: post.promoted ? found.ad() : undefined };
-  const labeled = found.ad();
+  if (post) return { key: post.id, post };
+  const labeled = found.ad?.();
   if (!labeled) return { key: id ?? "" };
   // An ad may show "Ad" in place of a timestamp link: match it by its author and text.
   const handle = labeled.handle?.toLowerCase();
   const text = normalize(labeled.text);
   const ads = handle ? [...posts.values()].filter((p) => p.promoted && p.author.handle.toLowerCase() === handle) : [];
   const ad = ads.find((p) => normalize(p.text) === text) ?? (ads.length === 1 ? ads[0] : undefined);
-  if (ad) return { key: ad.id, post: ad, ad: labeled };
+  if (ad) return { key: ad.id, post: ad };
   return { key: id ?? `ad:${handle}:${text}`, ad: { handle } };
 }
 
@@ -276,11 +276,11 @@ function viewOf(t: Target | undefined, path: string): View {
   const judged = judge(post, reader(), path, answers.get(post.id)?.odds);
   if (!judged) return NONE;
   const { verdict: v, sure } = judged;
-  // An ad leaves nothing behind, here or in the popup: X says it's one, so there's no mistake to
-  // look for. Where X shows the same post without the label it's hidden like any other, and so it
-  // can be opened from the popup's list.
-  if (ad && !opened.has(post.id)) return v.hide ? TUCKED : NONE;
-  report(post, judged);
+  // An ad leaves nothing behind, here or in the popup: X's data says it's one, so there's no
+  // mistake to look for. A post that turns out to be one while it's open stays until it's closed.
+  if (sure === "sponsored") {
+    if (!opened.has(post.id)) return v.hide ? TUCKED : NONE;
+  } else report(post, judged);
   hiddenHere.set(post.id, v.hide);
   if (!v.hide || !v.kind) return NONE;
   const avatar = post.author.avatar?.startsWith(AVATARS) ? post.author.avatar : undefined;
@@ -336,8 +336,7 @@ function place(cell: HTMLElement, c: Shown) {
 /** A hidden post's view, folded or opened, from X's data alone: its cell may be out of the page. */
 function hiddenAt(key: string | undefined, path: string) {
   const post = key ? posts.get(key) : undefined;
-  // An ad is in a run only where it had a row of its own, and then it was reported.
-  const view = post && (!post.promoted || reported.has(key!)) && viewOf({ key: post.id, post }, path);
+  const view = post && viewOf({ key: post.id, post }, path);
   return view && (view.state === "folded" || view.state === "open") ? view : undefined;
 }
 
